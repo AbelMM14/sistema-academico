@@ -21,10 +21,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Secciones académicas (CursoPeriodo) y sus docentes. Se conserva la ruta /asignaciones.
- * El administrador gestiona todo; el docente solo ve sus secciones (el interceptor solo le permite GET).
- */
 @Controller
 @RequestMapping("/asignaciones")
 public class CursoPeriodoController {
@@ -41,7 +37,6 @@ public class CursoPeriodoController {
         return vistaLista(usuario, periodoId, model, null);
     }
 
-    // Cualquier error (sección repetida, periodo cerrado, vacantes) vuelve al modal con lo elegido
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute("seccionForm") SeccionForm form, BindingResult result,
                           HttpSession session, Model model, RedirectAttributes ra) {
@@ -60,7 +55,6 @@ public class CursoPeriodoController {
         return vistaLista((Usuario) session.getAttribute("usuario"), form.getPeriodoId(), model, "modalNuevo");
     }
 
-    /** Datos para el modal de edición. */
     @GetMapping("/editar/{id}")
     @ResponseBody
     public Map<String, Object> editar(@PathVariable Long id) {
@@ -82,6 +76,11 @@ public class CursoPeriodoController {
             ra.addFlashAttribute("error", "La sección no existe.");
             return "redirect:/asignaciones";
         }
+
+        if (form.getVacantes() == null || form.getVacantes() < 1 || form.getVacantes() > 500) {
+            result.rejectValue("vacantes", "rango", "Las vacantes deben estar entre 1 y 500.");
+        }
+
         if (!result.hasErrors()) {
             try {
                 seccionService.actualizar(form);
@@ -147,7 +146,6 @@ public class CursoPeriodoController {
 
     private String vistaLista(Usuario usuario, Long periodoId, Model model, String abrirModal) {
         boolean esDocente = usuario != null && "DOCENTE".equalsIgnoreCase(usuario.getRol());
-        // Sin filtro, se muestra el periodo activo (si existe)
         if (periodoId == null && !esDocente) {
             periodoId = periodoService.periodoActivo().map(p -> p.getId()).orElse(null);
         }

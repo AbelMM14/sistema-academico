@@ -19,7 +19,6 @@ public class DashboardController {
     @Autowired private EvaluacionService evaluaciones;
     @Autowired private CursoPeriodoService secciones;
     @Autowired private SesionService sesiones;
-    @Autowired private com.academic.repository.AsistenciaRepository asistencias;
 
     @GetMapping("/dashboard")
     public String dashboard(HttpSession session, Model model) {

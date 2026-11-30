@@ -39,4 +39,16 @@ public class Evaluacion {
 
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate fecha;
+
+    @PrePersist
+    public void prePersist() {
+        // La fecha se genera en el backend al momento de guardar
+        if (this.fecha == null) {
+            this.fecha = LocalDate.now();
+        }
+        // Si no se digitó tipo de evaluación pero se eligió componente, se toma su nombre
+        if ((this.tipoEvaluacion == null || this.tipoEvaluacion.isBlank()) && this.componente != null) {
+            this.tipoEvaluacion = this.componente.getNombre();
+        }
+    }
 }

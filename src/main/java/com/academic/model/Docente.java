@@ -22,30 +22,32 @@ public class Docente {
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
-    @NotBlank(message = "El nombre es obligatorio")
-    @Size(max = 100, message = "El nombre no puede superar los 100 caracteres")
+    @NotBlank(message = "El nombre es obligatorio.")
+    @Size(min = 2, max = 100, message = "El nombre debe tener entre 2 y 100 caracteres.")
     @Column(nullable = false, length = 100)
     private String nombre;
 
-    @NotBlank(message = "El apellido es obligatorio")
-    @Size(max = 100, message = "El apellido no puede superar los 100 caracteres")
+    @NotBlank(message = "El apellido es obligatorio.")
+    @Size(min = 2, max = 100, message = "El apellido debe tener entre 2 y 100 caracteres.")
     @Column(nullable = false, length = 100)
     private String apellido;
 
-    @NotBlank(message = "El DNI es obligatorio")
-    @Pattern(regexp = "\\d{8}", message = "DNI debe tener 8 dígitos")
+    @NotBlank(message = "El DNI es obligatorio.")
+    @Pattern(regexp = "^\\d{8}$", message = "El DNI debe tener exactamente 8 dígitos.")
     @Column(nullable = false, unique = true, length = 20)
     private String dni;
 
-    @Pattern(regexp = "\\d{9}", message = "Teléfono debe tener 9 dígitos")
+    @Pattern(regexp = "^(|\\d{9})$", message = "El teléfono debe tener 9 dígitos numéricos.")
     @Column(length = 20, unique = true)
     private String telefono;
 
+    @Size(max = 150, message = "La especialidad no puede superar los 150 caracteres.")
     @Column(length = 150)
     private String especialidad;
 
-    @NotBlank(message = "El email es obligatorio")
-    @Email(message = "Ingresa un email válido")
+    @NotBlank(message = "El email es obligatorio.")
+    @Email(message = "Ingresa un email válido.")
+    @Size(max = 150, message = "El email no puede superar los 150 caracteres.")
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 }

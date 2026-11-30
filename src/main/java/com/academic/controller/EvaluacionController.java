@@ -1,5 +1,7 @@
 package com.academic.controller;
 
+import com.academic.model.ComponenteEvaluacion;
+import com.academic.model.CursoPeriodo;
 import com.academic.model.Evaluacion;
 import com.academic.model.Matricula;
 import com.academic.model.Usuario;
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/evaluaciones")
@@ -28,37 +32,42 @@ public class EvaluacionController {
 
     @Autowired
     private ComponenteEvaluacionService componentes;
-    
+
     @Autowired
     private MatriculaService matriculaService;
-    @Autowired private CursoPeriodoService cursoPeriodoService;
+
+    @Autowired
+    private CursoPeriodoService cursoPeriodoService;
 
     @Autowired
     private DocenteService docenteService;
 
     @GetMapping
-    public String listar(HttpSession session, Model model) {
+    public String listar(@RequestParam(name = "seccionId", required = false) Long seccionId,
+                         HttpSession session, Model model) {
         Usuario usuario = (Usuario) session.getAttribute("usuario");
         if (usuario == null) {
             return "redirect:/login";
         }
-        return vistaLista(usuario, model, null);
+        return vistaLista(usuario, model, null, seccionId);
     }
 
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute Evaluacion evaluacion, BindingResult result,
+                          @RequestParam(name = "seccionFiltroId", required = false) Long seccionFiltroId,
                           HttpSession session, Model model, RedirectAttributes ra) {
-        // El select envía matricula.id
         Long matriculaId = evaluacion.getMatricula() != null ? evaluacion.getMatricula().getId() : null;
-        if (matriculaId == null) result.rejectValue("matricula.id", "NotNull", "Selecciona una matrícula");
+        if (matriculaId == null) {
+            result.rejectValue("matricula.id", "NotNull", "Selecciona una matrícula");
+        }
         if (result.hasErrors()) {
-            return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalNuevo");
+            return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalNuevo", seccionFiltroId);
         }
 
         Matricula matricula = matriculaService.buscarPorId(matriculaId).orElse(null);
         if (matricula == null) {
             result.rejectValue("matricula.id", "NoExiste", "La matrícula seleccionada no existe.");
-            return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalNuevo");
+            return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalNuevo", seccionFiltroId);
         }
         if (!puedeGestionar(session, matricula)) {
             ra.addFlashAttribute("error", SIN_PERMISO);
@@ -66,27 +75,77 @@ public class EvaluacionController {
         }
         if (!puedeCalificar(session, matricula)) {
             result.rejectValue("matricula.id", "NoActiva", SOLO_ACTIVAS);
-            return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalNuevo");
+            return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalNuevo", seccionFiltroId);
         }
         try {
             evaluacion.setId(null);
             evaluacion.setMatricula(matricula);
-            if (evaluacion.getComponente()!=null && evaluacion.getComponente().getId()!=null) {
-                var componente=componentes.buscar(evaluacion.getComponente().getId());
-                if(!componente.getCursoPeriodo().getId().equals(matricula.getCursoPeriodo().getId())) {
-                    result.rejectValue("componente.id","NoCorresponde","La evaluación no pertenece a esta sección.");
-                    return vistaLista((Usuario)session.getAttribute("usuario"),model,"modalNuevo");
+
+            if (evaluacion.getComponente() != null && evaluacion.getComponente().getId() != null) {
+                var componente = componentes.buscar(evaluacion.getComponente().getId());
+                if (!componente.getCursoPeriodo().getId().equals(matricula.getCursoPeriodo().getId())) {
+                    result.rejectValue("componente.id", "NoCorresponde", "La evaluación no pertenece a esta sección.");
+                    return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalNuevo", seccionFiltroId);
                 }
-                evaluacion.setComponente(componente);evaluacion.setTipoEvaluacion(componente.getNombre());
+                evaluacion.setComponente(componente);
+                evaluacion.setTipoEvaluacion(componente.getNombre());
             }
-            if (evaluacion.getFecha() == null) evaluacion.setFecha(LocalDate.now());
+
+            // Corrección del profesor: la fecha siempre la captura el sistema en el instante del registro
+            evaluacion.setFecha(LocalDate.now());
+
             evaluacionService.guardar(evaluacion);
             ra.addFlashAttribute("mensaje", "Calificación registrada correctamente.");
-            return "redirect:/evaluaciones";
+            return seccionFiltroId != null ? "redirect:/evaluaciones?seccionId=" + seccionFiltroId : "redirect:/evaluaciones";
         } catch (IllegalArgumentException e) {
             Formularios.rechazar(result, e);
-            return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalNuevo");
+            return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalNuevo", seccionFiltroId);
         }
+    }
+
+    /**
+     * Endpoint para guardar calificaciones de varios alumnos de una misma sección de forma masiva
+     */
+    @PostMapping("/guardar-lote")
+    public String guardarLote(@RequestParam("seccionId") Long seccionId,
+                              @RequestParam("componenteId") Long componenteId,
+                              @RequestParam Map<String, String> todosLosParametros,
+                              HttpSession session, RedirectAttributes ra) {
+        Usuario usuario = (Usuario) session.getAttribute("usuario");
+        if (usuario == null) return "redirect:/login";
+
+        var componente = componentes.buscar(componenteId);
+        if (componente == null) {
+            ra.addFlashAttribute("error", "Componente de evaluación no válido.");
+            return "redirect:/evaluaciones?seccionId=" + seccionId;
+        }
+
+        int guardados = 0;
+        for (Map.Entry<String, String> entry : todosLosParametros.entrySet()) {
+            if (entry.getKey().startsWith("nota_") && !entry.getValue().isBlank()) {
+                try {
+                    Long matriculaId = Long.parseLong(entry.getKey().substring(5));
+                    Double nota = Double.parseDouble(entry.getValue());
+
+                    if (nota >= 0 && nota <= 20) {
+                        Matricula mat = matriculaService.buscarPorId(matriculaId).orElse(null);
+                        if (mat != null && puedeGestionar(session, mat) && puedeCalificar(session, mat)) {
+                            Evaluacion eval = new Evaluacion();
+                            eval.setMatricula(mat);
+                            eval.setComponente(componente);
+                            eval.setTipoEvaluacion(componente.getNombre());
+                            eval.setNota(nota);
+                            eval.setFecha(LocalDate.now()); // Fecha de sistema automática
+                            evaluacionService.guardar(eval);
+                            guardados++;
+                        }
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+
+        ra.addFlashAttribute("mensaje", "Se registraron " + guardados + " calificaciones exitosamente.");
+        return "redirect:/evaluaciones?seccionId=" + seccionId;
     }
 
     @GetMapping("/editar/{id}")
@@ -101,7 +160,7 @@ public class EvaluacionController {
     public String actualizar(@Valid @ModelAttribute("evaluacionEditar") Evaluacion form, BindingResult result,
                              HttpSession session, Model model, RedirectAttributes ra) {
         if (result.hasErrors()) {
-            return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalEditar");
+            return vistaLista((Usuario) session.getAttribute("usuario"), model, "modalEditar", null);
         }
         try {
             Evaluacion evaluacion = evaluacionService.buscarPorId(form.getId()).orElseThrow();
@@ -113,9 +172,9 @@ public class EvaluacionController {
                 ra.addFlashAttribute("error", SOLO_ACTIVAS);
                 return "redirect:/evaluaciones";
             }
-            evaluacion.setTipoEvaluacion(evaluacion.getComponente()!=null ? evaluacion.getComponente().getNombre() : form.getTipoEvaluacion());
+            evaluacion.setTipoEvaluacion(evaluacion.getComponente() != null ? evaluacion.getComponente().getNombre() : form.getTipoEvaluacion());
             evaluacion.setNota(form.getNota());
-            evaluacion.setFecha(form.getFecha());
+            evaluacion.setFecha(LocalDate.now()); // Actualiza con la fecha del cambio
             evaluacionService.guardar(evaluacion);
             ra.addFlashAttribute("mensaje", "Calificación actualizada correctamente.");
         } catch (IllegalArgumentException e) {
@@ -140,32 +199,61 @@ public class EvaluacionController {
         return "redirect:/evaluaciones";
     }
 
-    /** Completa el modelo de la lista; si viene de un formulario con errores, reabre su modal. */
-    private String vistaLista(Usuario usuario, Model model, String abrirModal) {
-        // Un docente solo ve las calificaciones y matrículas de los cursos que dicta
+    private String vistaLista(Usuario usuario, Model model, String abrirModal, Long seccionId) {
+        List<CursoPeriodo> secciones = esDocente(usuario)
+                ? cursoPeriodoService.listarDeDocente(usuario.getId())
+                : cursoPeriodoService.listarTodos();
+        model.addAttribute("seccionesDisponibles", secciones);
+        model.addAttribute("seccionSeleccionada", seccionId);
+
+        List<Evaluacion> evaluaciones;
+        List<Matricula> matriculas;
+        List<ComponenteEvaluacion> componentesDisponibles;
+
         if (esDocente(usuario)) {
-            model.addAttribute("evaluaciones", evaluacionService.listarPorDocente(usuario.getId()));
-            // Para registrar notas el docente solo ve matrículas activas
-            model.addAttribute("matriculas", matriculaService.listarPorDocente(usuario.getId()).stream()
-                    .filter(m -> "ACTIVO".equals(m.getEstado())).toList());
+            evaluaciones = evaluacionService.listarPorDocente(usuario.getId());
+            matriculas = matriculaService.listarPorDocente(usuario.getId()).stream()
+                    .filter(m -> "ACTIVO".equals(m.getEstado())).toList();
             if (docenteService.buscarPorUsuario(usuario.getId()).isEmpty()) {
                 model.addAttribute("aviso", "Tu usuario no está vinculado a ningún docente. "
                         + "Pide al administrador que registre un docente con tu mismo correo.");
             }
         } else {
-            model.addAttribute("evaluaciones", evaluacionService.listarTodos());
-            model.addAttribute("matriculas", matriculaService.listarTodos());
+            evaluaciones = evaluacionService.listarTodos();
+            matriculas = matriculaService.listarTodos().stream()
+                    .filter(m -> "ACTIVO".equals(m.getEstado())).toList();
         }
+
+        componentesDisponibles = componentes.todos();
+
+        // Filtro estricto por sección solicitada por el docente
+        if (seccionId != null) {
+            evaluaciones = evaluaciones.stream()
+                    .filter(e -> e.getMatricula() != null && e.getMatricula().getCursoPeriodo() != null
+                            && seccionId.equals(e.getMatricula().getCursoPeriodo().getId()))
+                    .toList();
+            matriculas = matriculas.stream()
+                    .filter(m -> m.getCursoPeriodo() != null && seccionId.equals(m.getCursoPeriodo().getId()))
+                    .toList();
+            componentesDisponibles = componentesDisponibles.stream()
+                    .filter(c -> c.getCursoPeriodo() != null && seccionId.equals(c.getCursoPeriodo().getId()))
+                    .toList();
+        }
+
+        model.addAttribute("evaluaciones", evaluaciones);
+        model.addAttribute("matriculas", matriculas);
+        model.addAttribute("componentesDisponibles", componentesDisponibles);
+
         if (!model.containsAttribute("evaluacion")) {
             Evaluacion nueva = new Evaluacion();
             nueva.setMatricula(new Matricula());
-            nueva.setComponente(new com.academic.model.ComponenteEvaluacion());
+            nueva.setComponente(new ComponenteEvaluacion());
             model.addAttribute("evaluacion", nueva);
         }
-        if (!model.containsAttribute("evaluacionEditar")) model.addAttribute("evaluacionEditar", new Evaluacion());
+        if (!model.containsAttribute("evaluacionEditar")) {
+            model.addAttribute("evaluacionEditar", new Evaluacion());
+        }
         model.addAttribute("abrirModal", abrirModal);
-        model.addAttribute("componentesDisponibles", componentes.todos());
-        model.addAttribute("seccionesDisponibles", esDocente(usuario) ? cursoPeriodoService.listarDeDocente(usuario.getId()) : cursoPeriodoService.listarTodos());
         model.addAttribute("paginaActual", "evaluaciones");
         return "evaluaciones/lista";
     }
@@ -174,22 +262,16 @@ public class EvaluacionController {
         return "DOCENTE".equalsIgnoreCase(usuario.getRol());
     }
 
-    /**
-     * El docente solo registra, cambia o borra notas de matrículas ACTIVAS; las de matrículas retiradas
-     * o culminadas forman parte del historial. El administrador puede corregirlas.
-     */
     private boolean puedeCalificar(HttpSession session, Matricula matricula) {
         Usuario usuario = (Usuario) session.getAttribute("usuario");
         if (usuario == null) return false;
         return !esDocente(usuario) || ("ACTIVO".equals(matricula.getEstado()) && !matricula.getCursoPeriodo().getPeriodo().isCerrado());
     }
 
-    /** El administrador gestiona cualquier calificación; el docente, solo las de sus cursos. */
     private boolean puedeGestionar(HttpSession session, Matricula matricula) {
         Usuario usuario = (Usuario) session.getAttribute("usuario");
         if (usuario == null) return false;
         if (!esDocente(usuario)) return true;
-        // Titular o docente de apoyo de la sección
         return cursoPeriodoService.dictaSeccion(usuario.getId(), matricula.getCursoPeriodo());
     }
 }

@@ -14,21 +14,23 @@ import java.time.LocalDate;
 @Data
 @NoArgsConstructor
 public class PeriodoAcademico {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @JdbcTypeCode(SqlTypes.INTEGER) // en la BD los id son SERIAL (integer)
     private Long id;
 
-    @NotBlank(message = "El nombre del periodo es obligatorio")
+    @NotBlank(message = "El nombre del periodo es obligatorio.")
+    @Size(min = 3, max = 100, message = "El nombre del periodo debe tener entre 3 y 100 caracteres.")
     @Column(nullable = false, length = 100)
     private String nombre;
 
-    @NotNull(message = "La fecha de inicio es obligatoria")
+    @NotNull(message = "La fecha de inicio es obligatoria.")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     @Column(name = "fecha_inicio")
     private LocalDate fechaInicio;
 
-    @NotNull(message = "La fecha de fin es obligatoria")
+    @NotNull(message = "La fecha de fin es obligatoria.")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     @Column(name = "fecha_fin")
     private LocalDate fechaFin;

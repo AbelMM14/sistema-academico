@@ -95,10 +95,16 @@
     <!-- BODY -->
     <div class="login-body">
 
-        <!-- ALERTA DE ERROR -->
-        <div th:if="${error}" class="alert alert-danger d-flex align-items-center gap-2 mb-3 py-2" role="alert">
+        <!-- ALERTA DE ERROR DE AUTENTICACIÓN -->
+        <div th:if="${param.error != null or error != null}" class="alert alert-danger d-flex align-items-center gap-2 mb-3 py-2" role="alert">
             <i class="bi bi-exclamation-triangle-fill"></i>
-            <span th:text="${error}"></span>
+            <span>Correo o contraseña incorrectos. Verifique sus datos.</span>
+        </div>
+
+        <!-- ALERTA DE CIERRE DE SESIÓN -->
+        <div th:if="${param.logout != null}" class="alert alert-success d-flex align-items-center gap-2 mb-3 py-2" role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>Has cerrado sesión correctamente.</span>
         </div>
 
         <form th:action="@{/login}" method="post">

@@ -21,7 +21,6 @@ public class EstudianteController {
     @Autowired
     private EstudianteService estudianteService;
 
-    // ── LISTAR ──────────────────────────────────────────────
     @GetMapping
     public String listar(@RequestParam(required = false) String buscar,
                          HttpSession session, Model model) {
@@ -39,10 +38,8 @@ public class EstudianteController {
         return vistaLista(model, null);
     }
 
-    // ── CREAR ───────────────────────────────────────────────
-    // Cualquier error (formato o dato repetido) vuelve al modal con lo escrito y el campo marcado.
     @PostMapping("/guardar")
-    public String guardar(@Valid @ModelAttribute Estudiante estudiante, BindingResult result,
+    public String guardar(@Valid @ModelAttribute("estudiante") Estudiante estudiante, BindingResult result,
                           Model model, RedirectAttributes ra) {
         if (!result.hasErrors()) {
             try {
@@ -59,14 +56,12 @@ public class EstudianteController {
         return vistaLista(model, "modalNuevo");
     }
 
-    // ── EDITAR (JSON para el modal) ──────────────────────────
     @GetMapping("/editar/{id}")
     @ResponseBody
     public Estudiante obtenerParaEditar(@PathVariable Long id) {
         return estudianteService.buscarPorId(id).orElse(null);
     }
 
-    // ── ACTUALIZAR ───────────────────────────────────────────
     @PostMapping("/actualizar")
     public String actualizar(@Valid @ModelAttribute("estudianteEditar") Estudiante form, BindingResult result,
                              Model model, RedirectAttributes ra) {
@@ -89,7 +84,6 @@ public class EstudianteController {
         return vistaLista(model, "modalEditar");
     }
 
-    // ── ELIMINAR ─────────────────────────────────────────────
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable Long id, RedirectAttributes ra) {
         try {
@@ -102,7 +96,6 @@ public class EstudianteController {
         return "redirect:/estudiantes";
     }
 
-    /** Completa el modelo de la lista; si viene de un formulario con errores, reabre su modal. */
     private String vistaLista(Model model, String abrirModal) {
         if (!model.containsAttribute("estudiante")) model.addAttribute("estudiante", new Estudiante());
         if (!model.containsAttribute("estudianteEditar")) model.addAttribute("estudianteEditar", new Estudiante());

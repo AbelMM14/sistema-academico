@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 <div th:fragment="sidebar" id="sidebar">
     <div class="sidebar-brand">
@@ -11,42 +12,50 @@
         <a th:href="@{/dashboard}" th:classappend="${paginaActual == 'dashboard'} ? 'active'" class="nav-link">
             <i class="bi bi-grid-1x2-fill"></i> Dashboard
         </a>
-        <th:block th:if="${session.usuario.rol == 'ADMIN'}">
+
+        <!-- Módulo Exclusivo para Administrador -->
+        <th:block th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}">
             <div class="nav-section-label mt-2">Gestión</div>
-            <a th:href="@{/estudiantes}" th:classappend="${paginaActual == 'estudiantes'} ? 'active'" class="nav-link"><i class="bi bi-people-fill"></i> Estudiantes</a>
-            <a th:href="@{/docentes}"    th:classappend="${paginaActual == 'docentes'}    ? 'active'" class="nav-link"><i class="bi bi-person-workspace"></i> Docentes</a>
-            <a th:href="@{/cursos}"      th:classappend="${paginaActual == 'cursos'}      ? 'active'" class="nav-link"><i class="bi bi-book-fill"></i> Cursos</a>
-            <a th:href="@{/periodos}"    th:classappend="${paginaActual == 'periodos'}    ? 'active'" class="nav-link"><i class="bi bi-calendar3"></i> Periodos</a>
+            <a th:href="@{/estudiantes}"  th:classappend="${paginaActual == 'estudiantes'}  ? 'active'" class="nav-link"><i class="bi bi-people-fill"></i> Estudiantes</a>
+            <a th:href="@{/docentes}"     th:classappend="${paginaActual == 'docentes'}     ? 'active'" class="nav-link"><i class="bi bi-person-workspace"></i> Docentes</a>
+            <a th:href="@{/cursos}"       th:classappend="${paginaActual == 'cursos'}       ? 'active'" class="nav-link"><i class="bi bi-book-fill"></i> Cursos</a>
+            <a th:href="@{/periodos}"     th:classappend="${paginaActual == 'periodos'}     ? 'active'" class="nav-link"><i class="bi bi-calendar3"></i> Periodos</a>
             <a th:href="@{/asignaciones}" th:classappend="${paginaActual == 'asignaciones'} ? 'active'" class="nav-link"><i class="bi bi-diagram-3-fill"></i> Secciones</a>
-            <a th:href="@{/matriculas}"  th:classappend="${paginaActual == 'matriculas'}  ? 'active'" class="nav-link"><i class="bi bi-journal-check"></i> Matrículas</a>
+            <a th:href="@{/matriculas}"   th:classappend="${paginaActual == 'matriculas'}   ? 'active'" class="nav-link"><i class="bi bi-journal-check"></i> Matrículas</a>
             <a th:href="@{/evaluaciones}" th:classappend="${paginaActual == 'evaluaciones'} ? 'active'" class="nav-link"><i class="bi bi-journal-text"></i> Calificaciones</a>
-            <a th:href="@{/historial}" class="nav-link"><i class="bi bi-clock-history"></i> Historial de mis estudiantes</a>
-            <a th:href="@{/sesiones}"    th:classappend="${paginaActual == 'sesiones'}    ? 'active'" class="nav-link"><i class="bi bi-calendar-event"></i> Sesiones</a>
-            <a th:href="@{/asistencias}" th:classappend="${paginaActual == 'asistencias'} ? 'active'" class="nav-link"><i class="bi bi-clipboard-check"></i> Asistencia</a>
-            <a th:href="@{/historial}"   th:classappend="${paginaActual == 'historial'}   ? 'active'" class="nav-link"><i class="bi bi-clock-history"></i> Historial</a>
+            <a th:href="@{/sesiones}"     th:classappend="${paginaActual == 'sesiones'}     ? 'active'" class="nav-link"><i class="bi bi-calendar-event"></i> Sesiones</a>
+            <a th:href="@{/asistencias}"  th:classappend="${paginaActual == 'asistencias'}  ? 'active'" class="nav-link"><i class="bi bi-clipboard-check"></i> Asistencia</a>
+            <a th:href="@{/historial}"    th:classappend="${paginaActual == 'historial'}    ? 'active'" class="nav-link"><i class="bi bi-clock-history"></i> Historial</a>
+            
             <div class="nav-section-label mt-2">Administración</div>
-            <a th:href="@{/usuarios}" th:classappend="${paginaActual == 'usuarios'} ? 'active'" class="nav-link"><i class="bi bi-person-gear"></i> Usuarios</a>
+            <a th:href="@{/usuarios}"     th:classappend="${paginaActual == 'usuarios'}     ? 'active'" class="nav-link"><i class="bi bi-person-gear"></i> Usuarios</a>
         </th:block>
-        <th:block th:if="${session.usuario.rol == 'DOCENTE'}">
+
+        <!-- Módulo para Docente -->
+        <th:block th:if="${#authorization.expression('hasRole(''DOCENTE'')') or (session.usuario != null and session.usuario.rol == 'DOCENTE')}">
             <div class="nav-section-label mt-2">Académico</div>
-            <a th:href="@{/cursos}"      th:classappend="${paginaActual == 'cursos'}      ? 'active'" class="nav-link"><i class="bi bi-book-fill"></i> Cursos</a>
-            <a th:href="@{/periodos}"    th:classappend="${paginaActual == 'periodos'}    ? 'active'" class="nav-link"><i class="bi bi-calendar3"></i> Periodos</a>
+            <a th:href="@{/cursos}"       th:classappend="${paginaActual == 'cursos'}       ? 'active'" class="nav-link"><i class="bi bi-book-fill"></i> Cursos</a>
+            <a th:href="@{/periodos}"     th:classappend="${paginaActual == 'periodos'}     ? 'active'" class="nav-link"><i class="bi bi-calendar3"></i> Periodos</a>
             <a th:href="@{/asignaciones}" th:classappend="${paginaActual == 'asignaciones'} ? 'active'" class="nav-link"><i class="bi bi-diagram-3-fill"></i> Mis secciones</a>
             <a th:href="@{/evaluaciones}" th:classappend="${paginaActual == 'evaluaciones'} ? 'active'" class="nav-link"><i class="bi bi-journal-text"></i> Calificaciones</a>
-            <a th:href="@{/historial}" class="nav-link"><i class="bi bi-clock-history"></i> Historial de mis estudiantes</a>
-            <a th:href="@{/sesiones}"    th:classappend="${paginaActual == 'sesiones'}    ? 'active'" class="nav-link"><i class="bi bi-calendar-event"></i> Sesiones</a>
-            <a th:href="@{/asistencias}" th:classappend="${paginaActual == 'asistencias'} ? 'active'" class="nav-link"><i class="bi bi-clipboard-check"></i> Asistencia</a>
+            <a th:href="@{/sesiones}"     th:classappend="${paginaActual == 'sesiones'}     ? 'active'" class="nav-link"><i class="bi bi-calendar-event"></i> Sesiones</a>
+            <a th:href="@{/asistencias}"  th:classappend="${paginaActual == 'asistencias'}  ? 'active'" class="nav-link"><i class="bi bi-clipboard-check"></i> Asistencia</a>
+            <a th:href="@{/historial}"    th:classappend="${paginaActual == 'historial'}    ? 'active'" class="nav-link"><i class="bi bi-clock-history"></i> Historial de mis estudiantes</a>
         </th:block>
-        <th:block th:if="${session.usuario.rol == 'ESTUDIANTE'}">
+
+        <!-- Módulo para Estudiante -->
+        <th:block th:if="${#authorization.expression('hasRole(''ESTUDIANTE'')') or (session.usuario != null and session.usuario.rol == 'ESTUDIANTE')}">
             <div class="nav-section-label mt-2">Académico</div>
             <a th:href="@{/mis-cursos}" th:classappend="${paginaActual == 'mis-cursos'} ? 'active'" class="nav-link"><i class="bi bi-book-half"></i> Mis cursos</a>
             <a th:href="@{/matriculas}" th:classappend="${paginaActual == 'matriculas'} ? 'active'" class="nav-link"><i class="bi bi-journal-check"></i> Mi matrícula</a>
-            <a th:href="@{/historial}" th:classappend="${paginaActual == 'historial'} ? 'active'" class="nav-link"><i class="bi bi-clock-history"></i> Mi historial</a>
+            <a th:href="@{/historial}"  th:classappend="${paginaActual == 'historial'}  ? 'active'" class="nav-link"><i class="bi bi-clock-history"></i> Mi historial</a>
         </th:block>
     </nav>
     <div class="sidebar-footer">
         <form th:action="@{/logout}" method="post" class="m-0">
-            <button type="submit"><i class="bi bi-box-arrow-left"></i> Cerrar sesión</button>
+            <button type="submit" class="btn btn-link text-decoration-none text-danger p-0 d-flex align-items-center gap-2">
+                <i class="bi bi-box-arrow-left"></i> Cerrar sesión
+            </button>
         </form>
     </div>
 </div>

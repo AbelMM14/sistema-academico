@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,7 +20,7 @@
                 <button class="btn-sidebar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i></button>
                 <h1 class="page-title"><i class="bi bi-book-fill me-2"></i>Cursos</h1>
             </div>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2" th:if="${session.usuario != null}">
                 <span class="user-name-sm" style="font-size:0.85rem;color:#3D4D55;" th:text="${session.usuario.nombre + ' ' + session.usuario.apellido}"></span>
                 <div class="user-badge" th:text="${#strings.substring(session.usuario.nombre,0,1)}"></div>
             </div>
@@ -39,7 +41,9 @@
                             <button type="submit" class="btn btn-sm btn-accent"><i class="bi bi-search"></i></button>
                             <a th:href="@{/cursos}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x"></i></a>
                         </form>
-                        <button th:if="${session.usuario.rol == 'ADMIN'}" class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#modalNuevo">
+                        <!-- Botón Nuevo Curso solo para Administrador -->
+                        <button th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}"
+                                class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#modalNuevo">
                             <i class="bi bi-plus-lg me-1"></i> Nuevo Curso
                         </button>
                     </div>
@@ -47,7 +51,15 @@
                 <div class="table-responsive">
                     <table class="table mb-0">
                         <thead>
-                            <tr><th>#</th><th>Nombre</th><th>Código</th><th class="col-hide-sm">Créditos</th><th class="col-hide-sm">Ciclo</th><th class="col-hide-sm">Horas</th><th th:if="${session.usuario.rol == 'ADMIN'}">Acciones</th></tr>
+                            <tr>
+                                <th>#</th>
+                                <th>Nombre</th>
+                                <th>Código</th>
+                                <th class="col-hide-sm">Créditos</th>
+                                <th class="col-hide-sm">Ciclo</th>
+                                <th class="col-hide-sm">Horas</th>
+                                <th th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}">Acciones</th>
+                            </tr>
                         </thead>
                         <tbody>
                             <tr th:each="c, stat : ${cursos}">
@@ -57,13 +69,17 @@
                                 <td class="col-hide-sm" th:text="${c.creditos}"></td>
                                 <td class="col-hide-sm" th:text="${c.ciclo}"></td>
                                 <td class="col-hide-sm" th:text="${c.horas}"></td>
-                                <td th:if="${session.usuario.rol == 'ADMIN'}">
+                                <!-- Acciones solo visibles para Administrador -->
+                                <td th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}">
                                     <button class="btn btn-edit btn-sm me-1" th:onclick="'cargarEditar(' + ${c.id} + ')'" data-bs-toggle="modal" data-bs-target="#modalEditar"><i class="bi bi-pencil-fill"></i></button>
                                     <form th:action="@{/cursos/eliminar/{id}(id=${c.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar este curso?')"><button type="submit" class="btn btn-delete btn-sm"><i class="bi bi-trash-fill"></i></button></form>
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(cursos)}">
-                                <td colspan="7" class="text-center py-4" style="color:#A79E9C;"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No se encontraron cursos.</td>
+                                <td th:colspan="${(#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')) ? 7 : 6}"
+                                    class="text-center py-4" style="color:#A79E9C;">
+                                    <i class="bi bi-inbox fs-3 d-block mb-2"></i>No se encontraron cursos.
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -73,8 +89,9 @@
     </div>
 </div>
 
-<!-- MODAL NUEVO -->
-<div th:if="${session.usuario.rol == 'ADMIN'}" class="modal fade" id="modalNuevo" tabindex="-1">
+<!-- MODAL NUEVO (Solo Administrador) -->
+<div th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}"
+     class="modal fade" id="modalNuevo" tabindex="-1">
     <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
@@ -82,7 +99,8 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form th:action="@{/cursos/guardar}" th:object="${curso}" method="post" id="formNuevo" novalidate>
-                <div class="modal-body"><div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2 small mb-3" th:text="${#fields.globalErrors()[0]}"></div>
+                <div class="modal-body">
+                    <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2 small mb-3" th:text="${#fields.globalErrors()[0]}"></div>
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="form-label">Nombre del Curso *</label>
@@ -124,8 +142,9 @@
     </div>
 </div>
 
-<!-- MODAL EDITAR -->
-<div th:if="${session.usuario.rol == 'ADMIN'}" class="modal fade" id="modalEditar" tabindex="-1">
+<!-- MODAL EDITAR (Solo Administrador) -->
+<div th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}"
+     class="modal fade" id="modalEditar" tabindex="-1">
     <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
@@ -134,7 +153,8 @@
             </div>
             <form th:action="@{/cursos/actualizar}" th:object="${cursoEditar}" method="post" id="formEditar" novalidate>
                 <input type="hidden" id="editId" th:field="*{id}">
-                <div class="modal-body"><div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2 small mb-3" th:text="${#fields.globalErrors()[0]}"></div>
+                <div class="modal-body">
+                    <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2 small mb-3" th:text="${#fields.globalErrors()[0]}"></div>
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="form-label">Nombre del Curso *</label>
@@ -207,9 +227,11 @@
     });
 </script>
 <script th:inline="javascript">
-    // Si el servidor rechazó un formulario (@Valid), se vuelve a abrir su modal con los errores
     const abrirModal = /*[[${abrirModal}]]*/ null;
-    if (abrirModal) new bootstrap.Modal(document.getElementById(abrirModal)).show();
+    if (abrirModal) {
+        const modalEl = document.getElementById(abrirModal);
+        if (modalEl) new bootstrap.Modal(modalEl).show();
+    }
 </script>
 </body>
 </html>

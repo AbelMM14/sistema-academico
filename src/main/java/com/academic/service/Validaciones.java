@@ -5,44 +5,44 @@ package com.academic.service;
  * Repiten en el servidor las validaciones que los formularios hacen en el navegador.
  * Las que pertenecen a un campo lanzan {@link ValidacionException} para mostrarse junto a ese campo.
  */
-final class Validaciones {
+public final class Validaciones {
 
-    static final String SOLO_LETRAS = "^[A-Za-záéíóúÁÉÍÓÚñÑ\\s]+$";
-    static final String DNI = "^\\d{8}$";
-    static final String TELEFONO = "^\\d{9}$";
-    static final String EMAIL_INSTITUCIONAL = "^[a-zA-Z0-9._%+\\-]+@academico\\.com$";
+    public static final String SOLO_LETRAS = "^[A-Za-záéíóúÁÉÍÓÚñÑ\\s]+$";
+    public static final String DNI = "^\\d{8}$";
+    public static final String TELEFONO = "^\\d{9}$";
+    public static final String EMAIL_INSTITUCIONAL = "^[a-zA-Z0-9._%+\\-]+@academico\\.com$";
 
     private Validaciones() {
     }
 
-    static void exigir(boolean condicion, String mensaje) {
+    public static void exigir(boolean condicion, String mensaje) {
         if (!condicion) throw new IllegalArgumentException(mensaje);
     }
 
     /** Igual que {@link #exigir}, pero el error queda asociado a un campo del formulario. */
-    static void exigir(boolean condicion, String campo, String mensaje) {
+    public static void exigir(boolean condicion, String campo, String mensaje) {
         if (!condicion) throw new ValidacionException(campo, mensaje);
     }
 
-    static boolean vacio(String valor) {
+    public static boolean vacio(String valor) {
         return valor == null || valor.isBlank();
     }
 
-    static boolean coincide(String valor, String regex) {
+    public static boolean coincide(String valor, String regex) {
         return !vacio(valor) && valor.matches(regex);
     }
 
     /** Un valor nulo se considera válido: el campo es opcional. */
-    static boolean enRango(Integer valor, int min, int max) {
+    public static boolean enRango(Integer valor, int min, int max) {
         return valor == null || (valor >= min && valor <= max);
     }
 
     /** Quita espacios al inicio y al final; un texto vacío queda como null. */
-    static String limpiar(String valor) {
+    public static String limpiar(String valor) {
         return vacio(valor) ? null : valor.trim();
     }
 
-    static void nombreYApellido(String nombre, String apellido) {
+    public static void nombreYApellido(String nombre, String apellido) {
         exigir(coincide(nombre, SOLO_LETRAS) && nombre.length() <= 100, "nombre",
                 "El nombre solo puede contener letras y espacios.");
         exigir(coincide(apellido, SOLO_LETRAS) && apellido.length() <= 100, "apellido",
@@ -50,7 +50,7 @@ final class Validaciones {
     }
 
     /** Datos comunes de estudiantes y docentes. */
-    static void persona(String nombre, String apellido, String dni, String email, String telefono) {
+    public static void persona(String nombre, String apellido, String dni, String email, String telefono) {
         nombreYApellido(nombre, apellido);
         exigir(coincide(dni, DNI), "dni", "El DNI debe tener exactamente 8 dígitos numéricos.");
         exigir(coincide(email, EMAIL_INSTITUCIONAL) && email.length() <= 150, "email",

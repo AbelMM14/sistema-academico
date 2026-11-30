@@ -38,9 +38,8 @@ public class DocenteController {
         return vistaLista(model, null);
     }
 
-    // Cualquier error (formato o dato repetido) vuelve al modal con lo escrito y el campo marcado.
     @PostMapping("/guardar")
-    public String guardar(@Valid @ModelAttribute Docente docente, BindingResult result,
+    public String guardar(@Valid @ModelAttribute("docente") Docente docente, BindingResult result,
                           Model model, RedirectAttributes ra) {
         if (!result.hasErrors()) {
             try {
@@ -97,7 +96,6 @@ public class DocenteController {
         return "redirect:/docentes";
     }
 
-    /** Completa el modelo de la lista; si viene de un formulario con errores, reabre su modal. */
     private String vistaLista(Model model, String abrirModal) {
         if (!model.containsAttribute("docente")) model.addAttribute("docente", new Docente());
         if (!model.containsAttribute("docenteEditar")) model.addAttribute("docenteEditar", new Docente());

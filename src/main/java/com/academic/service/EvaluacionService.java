@@ -2,58 +2,23 @@ package com.academic.service;
 
 import com.academic.dto.EstudianteRiesgo;
 import com.academic.model.Evaluacion;
-import com.academic.repository.EvaluacionRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
 
-@Service
-public class EvaluacionService {
+public interface EvaluacionService {
 
-    @Autowired
-    private EvaluacionRepository repository;
+    List<Evaluacion> listarTodos();
 
-    public List<Evaluacion> listarTodos() {
-        return repository.findAll();
-    }
+    Optional<Evaluacion> buscarPorId(Long id);
 
-    public Optional<Evaluacion> buscarPorId(Long id) {
-        return repository.findById(id);
-    }
+    Evaluacion guardar(Evaluacion evaluacion);
 
-    public Evaluacion guardar(Evaluacion evaluacion) {
-        String tipo = evaluacion.getTipoEvaluacion();
-        Validaciones.exigir(!Validaciones.vacio(tipo) && tipo.length() <= 50,
-                "Ingresa el tipo de evaluación (máximo 50 caracteres).");
-        Validaciones.exigir(evaluacion.getNota() != null
-                        && evaluacion.getNota() >= 0 && evaluacion.getNota() <= 20,
-                "La nota debe estar entre 0 y 20");
-        if(evaluacion.getComponente()!=null && evaluacion.getComponente().getId()!=null){
-            Long comp=evaluacion.getComponente().getId();
-            Long mat=evaluacion.getMatricula().getId();
-            boolean duplicado=repository.findByMatriculaId(mat).stream()
-                .anyMatch(e->e.getComponente()!=null && comp.equals(e.getComponente().getId())
-                    && (evaluacion.getId()==null || !evaluacion.getId().equals(e.getId())));
-            Validaciones.exigir(!duplicado,"Ya existe una nota para esta evaluación y estudiante.");
-        }
-        return repository.save(evaluacion);
-    }
+    List<Evaluacion> listarPorDocente(Long usuarioId);
 
-    public List<Evaluacion> listarPorDocente(Long usuarioId) {
-        return repository.findByDocenteUsuarioId(usuarioId);
-    }
+    void eliminar(Long id);
 
-    public void eliminar(Long id) {
-        repository.deleteById(id);
-    }
+    List<Evaluacion> buscarPorMatricula(Long matriculaId);
 
-    public List<Evaluacion> buscarPorMatricula(Long matriculaId) {
-        return repository.findByMatriculaId(matriculaId);
-    }
-
-    public List<EstudianteRiesgo> listarEstudiantesEnRiesgo() {
-        return repository.findEstudiantesEnRiesgo();
-    }
+    List<EstudianteRiesgo> listarEstudiantesEnRiesgo();
 }

@@ -38,9 +38,8 @@ public class CursoController {
     }
 
     @PostMapping("/guardar")
-    public String guardar(@Valid @ModelAttribute Curso curso, BindingResult result,
+    public String guardar(@Valid @ModelAttribute("curso") Curso curso, BindingResult result,
                           Model model, RedirectAttributes redirectAttributes) {
-        // Cualquier error (formato o código repetido) vuelve al modal con lo escrito y el campo marcado
         if (!result.hasErrors()) {
             try {
                 curso.setId(null);
@@ -98,7 +97,6 @@ public class CursoController {
         return "redirect:/cursos";
     }
 
-    /** Completa el modelo de la lista; si viene de un formulario con errores, reabre su modal. */
     private String vistaLista(Model model, String abrirModal) {
         if (!model.containsAttribute("curso")) model.addAttribute("curso", new Curso());
         if (!model.containsAttribute("cursoEditar")) model.addAttribute("cursoEditar", new Curso());

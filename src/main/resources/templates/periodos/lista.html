@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,27 +14,44 @@
 <div id="sidebar-overlay"></div>
 <div class="d-flex">
     <div th:replace="~{fragments/sidebar :: sidebar}"></div>
-    <div id="main-content" class="flex-grow-1">        <div class="top-navbar">
+    <div id="main-content" class="flex-grow-1">
+        <div class="top-navbar">
             <div class="d-flex align-items-center gap-2">
                 <button class="btn-sidebar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i></button>
                 <h1 class="page-title"><i class="bi bi-calendar3 me-2"></i>Periodos Académicos</h1>
             </div>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2" th:if="${session.usuario != null}">
                 <span class="user-name-sm" style="font-size:0.85rem;color:#3D4D55;" th:text="${session.usuario.nombre + ' ' + session.usuario.apellido}"></span>
                 <div class="user-badge" th:text="${#strings.substring(session.usuario.nombre,0,1)}"></div>
             </div>
         </div>
         <div class="page-content">
-            <div th:if="${mensaje}" class="alert alert-success d-flex align-items-center gap-2 mb-3 py-2"><i class="bi bi-check-circle-fill"></i><span th:text="${mensaje}"></span></div>
-            <div th:if="${error}" class="alert alert-danger d-flex align-items-center gap-2 mb-3 py-2"><i class="bi bi-exclamation-triangle-fill"></i><span th:text="${error}"></span></div>
+            <div th:if="${mensaje}" class="alert alert-success d-flex align-items-center gap-2 mb-3 py-2">
+                <i class="bi bi-check-circle-fill"></i><span th:text="${mensaje}"></span>
+            </div>
+            <div th:if="${error}" class="alert alert-danger d-flex align-items-center gap-2 mb-3 py-2">
+                <i class="bi bi-exclamation-triangle-fill"></i><span th:text="${error}"></span>
+            </div>
             <div class="tabla-container">
                 <div class="tabla-header">
                     <h5><i class="bi bi-calendar3 me-2" style="color:#B58863;"></i>Lista de Periodos</h5>
-                    <button th:if="${session.usuario.rol == 'ADMIN'}" class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#modalNuevo"><i class="bi bi-plus-lg me-1"></i> Nuevo Periodo</button>
+                    <button th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}"
+                            class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#modalNuevo">
+                        <i class="bi bi-plus-lg me-1"></i> Nuevo Periodo
+                    </button>
                 </div>
                 <div class="table-responsive">
                     <table class="table mb-0">
-                        <thead><tr><th>Nombre</th><th class="col-hide-sm">Inicio</th><th class="col-hide-sm">Fin</th><th>Estado</th><th>Matrícula</th><th th:if="${session.usuario.rol == 'ADMIN'}">Acciones</th></tr></thead>
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th class="col-hide-sm">Inicio</th>
+                                <th class="col-hide-sm">Fin</th>
+                                <th>Estado</th>
+                                <th>Matrícula</th>
+                                <th th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}">Acciones</th>
+                            </tr>
+                        </thead>
                         <tbody>
                         <tr th:each="p : ${periodos}">
                             <td class="fw-semibold" th:text="${p.nombre}"></td>
@@ -47,22 +66,33 @@
                                 <span th:if="${p.matriculaAbierta}" class="badge bg-success-subtle text-success-emphasis border border-success-subtle">Abierta</span>
                                 <span th:unless="${p.matriculaAbierta}" class="text-muted small">Cerrada</span>
                             </td>
-                            <td th:if="${session.usuario.rol == 'ADMIN'}" class="text-nowrap">
+                            <td th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}" class="text-nowrap">
                                 <form th:if="${p.estado == 'PLANIFICADO'}" th:action="@{/periodos/{id}/activar(id=${p.id})}" method="post" class="d-inline"
                                       onsubmit="return confirm('¿Activar este periodo?')">
-                                    <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Activar periodo"><i class="bi bi-play-fill"></i> Activar</button></form>
+                                    <button type="submit" class="btn btn-sm btn-outline-success me-1" title="Activar periodo"><i class="bi bi-play-fill"></i> Activar</button>
+                                </form>
                                 <form th:if="${p.estado == 'ACTIVO'}" th:action="@{/periodos/{id}/cerrar(id=${p.id})}" method="post" class="d-inline"
                                       onsubmit="return confirm('¿Cerrar este periodo? Quedará solo para consulta, se cerrará su matrícula y las matrículas activas pasarán a CULMINADO.')">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary me-1" title="Cerrar periodo"><i class="bi bi-lock-fill"></i> Cerrar</button></form>
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary me-1" title="Cerrar periodo"><i class="bi bi-lock-fill"></i> Cerrar</button>
+                                </form>
                                 <form th:if="${p.estado != 'CERRADO' and !p.matriculaAbierta}" th:action="@{/periodos/{id}/abrir-matricula(id=${p.id})}" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-sm btn-outline-primary me-1" title="Abrir matrícula"><i class="bi bi-door-open"></i> Abrir matrícula</button></form>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary me-1" title="Abrir matrícula"><i class="bi bi-door-open"></i> Abrir matrícula</button>
+                                </form>
                                 <form th:if="${p.matriculaAbierta}" th:action="@{/periodos/{id}/cerrar-matricula(id=${p.id})}" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-sm btn-outline-warning me-1" title="Cerrar matrícula"><i class="bi bi-door-closed"></i> Cerrar matrícula</button></form>
+                                    <button type="submit" class="btn btn-sm btn-outline-warning me-1" title="Cerrar matrícula"><i class="bi bi-door-closed"></i> Cerrar matrícula</button>
+                                </form>
                                 <button th:unless="${p.cerrado}" class="btn btn-edit btn-sm me-1" th:onclick="'cargarEditar(' + ${p.id} + ')'" data-bs-toggle="modal" data-bs-target="#modalEditar" title="Editar"><i class="bi bi-pencil-fill"></i></button>
-                                <form th:if="${p.estado == 'PLANIFICADO'}" th:action="@{/periodos/eliminar/{id}(id=${p.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar este periodo?')"><button type="submit" class="btn btn-delete btn-sm" title="Eliminar"><i class="bi bi-trash-fill"></i></button></form>
+                                <form th:if="${p.estado == 'PLANIFICADO'}" th:action="@{/periodos/eliminar/{id}(id=${p.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar este periodo?')">
+                                    <button type="submit" class="btn btn-delete btn-sm" title="Eliminar"><i class="bi bi-trash-fill"></i></button>
+                                </form>
                             </td>
                         </tr>
-                        <tr th:if="${#lists.isEmpty(periodos)}"><td colspan="6" class="text-center py-4" style="color:#A79E9C;"><i class="bi bi-inbox fs-3 d-block mb-2"></i>No se encontraron periodos.</td></tr>
+                        <tr th:if="${#lists.isEmpty(periodos)}">
+                            <td th:colspan="${(#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')) ? 6 : 5}"
+                                class="text-center py-4" style="color:#A79E9C;">
+                                <i class="bi bi-inbox fs-3 d-block mb-2"></i>No se encontraron periodos.
+                            </td>
+                        </tr>
                         </tbody>
                     </table>
                 </div>
@@ -71,57 +101,104 @@
     </div>
 </div>
 
-<div th:if="${session.usuario.rol == 'ADMIN'}" class="modal fade" id="modalNuevo" tabindex="-1"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
-    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-calendar-plus me-2"></i>Nuevo Periodo</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-    <form th:action="@{/periodos/guardar}" th:object="${periodo}" method="post" id="formNuevo" novalidate><div class="modal-body"><div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2 small mb-3" th:text="${#fields.globalErrors()[0]}"></div>
-        <div class="mb-3"><label class="form-label">Nombre *</label>
-            <input type="text" th:field="*{nombre}" th:errorclass="is-invalid" class="form-control" pattern="^[\w\s\-\.]{2,50}$" maxlength="50" required>
-            <div class="invalid-feedback" th:text="${#fields.hasErrors('nombre')} ? ${#fields.errors('nombre')[0]} : 'Ingresa un nombre de periodo válido.'">Ingresa un nombre de periodo válido.</div>
-            <div class="form-text">Año y ciclo. No se puede repetir.</div></div>
-        <div class="row g-3">
-            <div class="col-6"><label class="form-label">Fecha Inicio *</label><input type="date" th:field="*{fechaInicio}" th:errorclass="is-invalid" class="form-control" required>
-            <div class="invalid-feedback" th:errors="*{fechaInicio}"></div></div>
-            <div class="col-6"><label class="form-label">Fecha Fin *</label><input type="date" th:field="*{fechaFin}" th:errorclass="is-invalid" class="form-control" required>
-            <div class="invalid-feedback" th:errors="*{fechaFin}"></div>
-            <div class="form-text">Debe ser posterior a la fecha de inicio</div></div>
+<!-- MODAL NUEVO -->
+<div th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}"
+     class="modal fade" id="modalNuevo" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-calendar-plus me-2"></i>Nuevo Periodo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form th:action="@{/periodos/guardar}" th:object="${periodo}" method="post" id="formNuevo" novalidate>
+                <div class="modal-body">
+                    <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2 small mb-3" th:text="${#fields.globalErrors()[0]}"></div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre *</label>
+                        <input type="text" th:field="*{nombre}" th:errorclass="is-invalid" class="form-control" pattern="^[\w\s\-\.]{2,50}$" maxlength="50" required>
+                        <div class="invalid-feedback" th:text="${#fields.hasErrors('nombre')} ? ${#fields.errors('nombre')[0]} : 'Ingresa un nombre de periodo válido.'">Ingresa un nombre de periodo válido.</div>
+                        <div class="form-text">Año y ciclo. No se puede repetir.</div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label">Fecha Inicio *</label>
+                            <input type="date" th:field="*{fechaInicio}" th:errorclass="is-invalid" class="form-control" required>
+                            <div class="invalid-feedback" th:errors="*{fechaInicio}"></div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Fecha Fin *</label>
+                            <input type="date" th:field="*{fechaFin}" th:errorclass="is-invalid" class="form-control" required>
+                            <div class="invalid-feedback" th:errors="*{fechaFin}"></div>
+                            <div class="form-text">Debe ser posterior a la fecha de inicio</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-accent btn-sm"><i class="bi bi-save me-1"></i>Guardar</button>
+                </div>
+            </form>
         </div>
-    </div><div class="modal-footer">
-        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-        <button type="submit" class="btn btn-accent btn-sm"><i class="bi bi-save me-1"></i>Guardar</button>
-    </div></form>
-</div></div></div>
+    </div>
+</div>
 
-<div th:if="${session.usuario.rol == 'ADMIN'}" class="modal fade" id="modalEditar" tabindex="-1"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
-    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-pencil-fill me-2"></i>Editar Periodo</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-    <form th:action="@{/periodos/actualizar}" th:object="${periodoEditar}" method="post" id="formEditar" novalidate><input type="hidden" th:field="*{id}" id="editId"><div class="modal-body"><div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2 small mb-3" th:text="${#fields.globalErrors()[0]}"></div>
-        <div class="mb-3"><label class="form-label">Nombre *</label>
-            <input type="text" th:field="*{nombre}" th:errorclass="is-invalid" id="editNombre" class="form-control" pattern="^[\w\s\-\.]{2,50}$" maxlength="50" required>
-            <div class="invalid-feedback" th:text="${#fields.hasErrors('nombre')} ? ${#fields.errors('nombre')[0]} : 'Ingresa un nombre válido.'">Ingresa un nombre válido.</div>
-            <div class="form-text">Año y ciclo. No se puede repetir.</div></div>
-        <div class="row g-3">
-            <div class="col-6"><label class="form-label">Fecha Inicio *</label><input type="date" th:field="*{fechaInicio}" th:errorclass="is-invalid" id="editFechaInicio" class="form-control" required>
-            <div class="invalid-feedback" th:errors="*{fechaInicio}"></div></div>
-            <div class="col-6"><label class="form-label">Fecha Fin *</label><input type="date" th:field="*{fechaFin}" th:errorclass="is-invalid" id="editFechaFin" class="form-control" required>
-            <div class="invalid-feedback" th:errors="*{fechaFin}"></div>
-            <div class="form-text">Debe ser posterior a la fecha de inicio</div></div>
+<!-- MODAL EDITAR -->
+<div th:if="${#authorization.expression('hasRole(''ADMIN'')') or (session.usuario != null and session.usuario.rol == 'ADMIN')}"
+     class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-fill me-2"></i>Editar Periodo</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form th:action="@{/periodos/actualizar}" th:object="${periodoEditar}" method="post" id="formEditar" novalidate>
+                <input type="hidden" th:field="*{id}" id="editId">
+                <div class="modal-body">
+                    <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger py-2 small mb-3" th:text="${#fields.globalErrors()[0]}"></div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre *</label>
+                        <input type="text" th:field="*{nombre}" th:errorclass="is-invalid" id="editNombre" class="form-control" pattern="^[\w\s\-\.]{2,50}$" maxlength="50" required>
+                        <div class="invalid-feedback" th:text="${#fields.hasErrors('nombre')} ? ${#fields.errors('nombre')[0]} : 'Ingresa un nombre válido.'">Ingresa un nombre válido.</div>
+                        <div class="form-text">Año y ciclo. No se puede repetir.</div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label">Fecha Inicio *</label>
+                            <input type="date" th:field="*{fechaInicio}" th:errorclass="is-invalid" id="editFechaInicio" class="form-control" required>
+                            <div class="invalid-feedback" th:errors="*{fechaInicio}"></div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Fecha Fin *</label>
+                            <input type="date" th:field="*{fechaFin}" th:errorclass="is-invalid" id="editFechaFin" class="form-control" required>
+                            <div class="invalid-feedback" th:errors="*{fechaFin}"></div>
+                            <div class="form-text">Debe ser posterior a la fecha de inicio</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-accent btn-sm"><i class="bi bi-save me-1"></i>Actualizar</button>
+                </div>
+            </form>
         </div>
-    </div><div class="modal-footer">
-        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-        <button type="submit" class="btn btn-accent btn-sm"><i class="bi bi-save me-1"></i>Actualizar</button>
-    </div></form>
-</div></div></div>
+    </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script th:src="@{/js/formularios.js}"></script>
 <script>
-
-    // Sidebar toggle
     const _sb=document.getElementById('sidebar'),_ov=document.getElementById('sidebar-overlay'),_btn=document.getElementById('sidebarToggle');
     if(_btn)_btn.addEventListener('click',()=>{_sb.classList.add('sidebar-open');_ov.classList.add('show');});
     if(_ov)_ov.addEventListener('click',()=>{_sb.classList.remove('sidebar-open');_ov.classList.remove('show');});
-    // Validacion
-    function activarVal(...ids){ids.forEach(fid=>{const f=document.getElementById(fid);if(!f)return;f.addEventListener('submit',e=>{if(!f.checkValidity()){e.preventDefault();e.stopPropagation();}f.classList.add('was-validated');});f.closest('.modal')?.addEventListener('hidden.bs.modal',()=>f.classList.remove('was-validated'));});}
-    function soloNum(e){e.target.value=e.target.value.replace(/[^0-9]/g,'');}
 
+    function activarVal(...ids){
+        ids.forEach(fid=>{
+            const f=document.getElementById(fid);
+            if(!f)return;
+            f.addEventListener('submit',e=>{if(!f.checkValidity()){e.preventDefault();e.stopPropagation();}f.classList.add('was-validated');});
+            f.closest('.modal')?.addEventListener('hidden.bs.modal',()=>f.classList.remove('was-validated'));
+        });
+    }
 
     function cargarEditar(id){
         fetch('/periodos/editar/'+id).then(r=>r.json()).then(p=>{
@@ -133,10 +210,8 @@
         });
     }
     activarVal('formNuevo','formEditar');
-
 </script>
 <script th:inline="javascript">
-    // Si el servidor rechazó un formulario (@Valid), se vuelve a abrir su modal con los errores
     const abrirModal = /*[[${abrirModal}]]*/ null;
     if (abrirModal) new bootstrap.Modal(document.getElementById(abrirModal)).show();
 </script>
