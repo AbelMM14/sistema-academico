@@ -91,7 +91,6 @@ public class EvaluacionController {
                 evaluacion.setTipoEvaluacion(componente.getNombre());
             }
 
-            // Corrección del profesor: la fecha siempre la captura el sistema en el instante del registro
             evaluacion.setFecha(LocalDate.now());
 
             evaluacionService.guardar(evaluacion);
@@ -103,9 +102,6 @@ public class EvaluacionController {
         }
     }
 
-    /**
-     * Endpoint para guardar calificaciones de varios alumnos de una misma sección de forma masiva
-     */
     @PostMapping("/guardar-lote")
     public String guardarLote(@RequestParam("seccionId") Long seccionId,
                               @RequestParam("componenteId") Long componenteId,
@@ -121,6 +117,8 @@ public class EvaluacionController {
         }
 
         int guardados = 0;
+        int errores = 0;
+
         for (Map.Entry<String, String> entry : todosLosParametros.entrySet()) {
             if (entry.getKey().startsWith("nota_") && !entry.getValue().isBlank()) {
                 try {
@@ -135,16 +133,30 @@ public class EvaluacionController {
                             eval.setComponente(componente);
                             eval.setTipoEvaluacion(componente.getNombre());
                             eval.setNota(nota);
-                            eval.setFecha(LocalDate.now()); // Fecha de sistema automática
+                            eval.setFecha(LocalDate.now());
+
                             evaluacionService.guardar(eval);
                             guardados++;
                         }
+                    } else {
+                        errores++;
                     }
-                } catch (NumberFormatException ignored) {}
+                } catch (IllegalArgumentException e) {
+                    errores++;
+                }
             }
         }
 
-        ra.addFlashAttribute("mensaje", "Se registraron " + guardados + " calificaciones exitosamente.");
+        if (guardados > 0) {
+            ra.addFlashAttribute("mensaje", "Se registraron y actualizaron " + guardados + " calificaciones correctamente.");
+        }
+        if (errores > 0) {
+            ra.addFlashAttribute("error", "No se pudieron procesar " + errores + " notas por formato o límites no válidos.");
+        }
+        if (guardados == 0 && errores == 0) {
+            ra.addFlashAttribute("aviso", "No se ingresó ninguna calificación para procesar.");
+        }
+
         return "redirect:/evaluaciones?seccionId=" + seccionId;
     }
 
@@ -174,7 +186,7 @@ public class EvaluacionController {
             }
             evaluacion.setTipoEvaluacion(evaluacion.getComponente() != null ? evaluacion.getComponente().getNombre() : form.getTipoEvaluacion());
             evaluacion.setNota(form.getNota());
-            evaluacion.setFecha(LocalDate.now()); // Actualiza con la fecha del cambio
+            evaluacion.setFecha(LocalDate.now());
             evaluacionService.guardar(evaluacion);
             ra.addFlashAttribute("mensaje", "Calificación actualizada correctamente.");
         } catch (IllegalArgumentException e) {
@@ -226,7 +238,6 @@ public class EvaluacionController {
 
         componentesDisponibles = componentes.todos();
 
-        // Filtro estricto por sección solicitada por el docente
         if (seccionId != null) {
             evaluaciones = evaluaciones.stream()
                     .filter(e -> e.getMatricula() != null && e.getMatricula().getCursoPeriodo() != null
