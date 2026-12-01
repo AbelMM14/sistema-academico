@@ -1,6 +1,8 @@
 package com.academic.controller;
 
-import jakarta.servlet.http.HttpSession;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,9 +20,10 @@ public class AuthController {
     public String mostrarLogin(@RequestParam(required = false) String error,
                                @RequestParam(required = false) String logout,
                                @RequestParam(required = false) String expirada,
-                               HttpSession session, Model model) {
-        // Si ya está autenticado en sesión, redirigir directo al panel
-        if (session != null && session.getAttribute("usuario") != null) {
+                               Model model) {
+        // Si ya tiene un JWT válido (el filtro lo autenticó), redirigir directo al panel
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
             return "redirect:/dashboard";
         }
 
