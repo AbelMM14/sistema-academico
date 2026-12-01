@@ -2,11 +2,15 @@ package com.academic.config;
 
 import com.academic.model.Usuario;
 import com.academic.repository.UsuarioRepository;
+import com.academic.security.JwtAuthFilter;
+import com.academic.security.JwtService;
 import com.academic.service.UserDetailsServiceImpl;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -16,6 +20,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 @Configuration
 @EnableWebSecurity
@@ -26,6 +34,9 @@ public class SecurityConfig {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private JwtService jwtService;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -45,12 +56,21 @@ public class SecurityConfig {
         return authConfig.getAuthenticationManager();
     }
 
+    /**
+     * Login correcto en la web: se genera el JWT y se guarda en una cookie HttpOnly.
+     * Desde ese momento, el navegador envía la cookie en cada petición y JwtAuthFilter la valida.
+     */
     @Bean
     public AuthenticationSuccessHandler customSuccessHandler() {
         return (request, response, authentication) -> {
             String email = authentication.getName();
             Usuario usuario = usuarioRepository.findByEmail(email).orElse(null);
             if (usuario != null) {
+                String token = jwtService.generarToken(usuario);
+                response.addHeader(HttpHeaders.SET_COOKIE,
+                        jwtService.crearCookie(token, request.isSecure()).toString());
+
+                // Los controllers siguen leyendo el usuario desde la sesión
                 HttpSession session = request.getSession();
                 session.setAttribute("usuario", usuario);
             }
@@ -64,6 +84,9 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Recursos estáticos y rutas públicas
                 .requestMatchers("/css/**", "/js/**", "/img/**", "/login", "/error").permitAll()
+
+                // API: el login es público (ahí se obtiene el token)
+                .requestMatchers("/api/auth/login").permitAll()
 
                 // Módulos de administración exclusiva
                 .requestMatchers("/usuarios/**", "/docentes/**", "/estudiantes/**").hasRole("ADMIN")
@@ -83,6 +106,16 @@ public class SecurityConfig {
 
                 .anyRequest().authenticated()
             )
+            // JWT: la autenticación ya NO se guarda en la sesión. En cada petición
+            // el usuario se reconoce solo si trae un token válido.
+            .securityContext(ctx -> ctx
+                .securityContextRepository(new RequestAttributeSecurityContextRepository())
+            )
+            // El filtro JWT se ejecuta antes del filtro de login de Spring Security
+            .addFilterBefore(new JwtAuthFilter(jwtService, userDetailsService, usuarioRepository),
+                    UsernamePasswordAuthenticationFilter.class)
+            // La API usa el token en la cabecera, no formularios: no necesita CSRF
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
             .formLogin(login -> login
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
@@ -96,10 +129,13 @@ public class SecurityConfig {
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/login?logout=true")
                 .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID")
+                .deleteCookies("JSESSIONID", JwtService.COOKIE)
                 .permitAll()
             )
             .exceptionHandling(ex -> ex
+                // En la API, sin token válido se responde 401 en vez de redirigir al login
+                .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
+                        new AntPathRequestMatcher("/api/**"))
                 .accessDeniedPage("/acceso-denegado")
             );
 
