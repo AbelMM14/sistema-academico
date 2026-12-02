@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calificaciones - Sistema Académico</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/estilos.css}" rel="stylesheet">
+    <style>
+        .eval-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+            border: 1px solid #d9d3cf; border-radius: 10px; padding: .9rem 1.1rem; margin-bottom: .8rem; }
+        .eval-row .eval-nombre { font-weight: 600; }
+        .eval-row .eval-peso { color: #6b5f5b; font-size: .85rem; }
+    </style>
+</head>
+<body>
+<div id="sidebar-overlay"></div>
+<div class="d-flex">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    <div id="main-content" class="flex-grow-1">
+        <div class="top-navbar">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn-sidebar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i></button>
+                <h1 class="page-title"><i class="bi bi-journal-text me-2"></i>Calificaciones</h1>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="user-name-sm" style="font-size:0.85rem;color:#3D4D55;" th:text="${session.usuario.nombre + ' ' + (session.usuario.apellido != null ? session.usuario.apellido : '')}"></span>
+                <div class="user-badge" th:text="${#strings.substring(session.usuario.nombre,0,1)}"></div>
+            </div>
+        </div>
+
+        <div class="page-content">
+            <div th:if="${mensaje}" class="alert alert-success d-flex align-items-center gap-2 mb-3 py-2">
+                <i class="bi bi-check-circle-fill"></i><span th:text="${mensaje}"></span>
+            </div>
+            <div th:if="${error}" class="alert alert-danger d-flex align-items-center gap-2 mb-3 py-2">
+                <i class="bi bi-exclamation-triangle-fill"></i><span th:text="${error}"></span>
+            </div>
+
+            <a th:href="@{/evaluaciones}" class="btn btn-sm btn-outline-secondary mb-3">
+                <i class="bi bi-arrow-left me-1"></i>Mis cursos
+            </a>
+
+            <div class="tabla-container">
+                <div class="tabla-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <h5 class="mb-0">
+                        <i class="bi bi-journal-text me-2" style="color:#B58863;"></i>
+                        <span th:text="${seccion.curso.nombre}"></span> · Sección <span th:text="${seccion.seccion}"></span>
+                        <small class="text-muted ms-2" th:text="${seccion.periodo.nombre}"></small>
+                    </h5>
+                    <!-- Botón superior derecho -->
+                    <button th:if="${!periodoCerrado}" type="button" class="btn btn-accent btn-sm" data-bs-toggle="modal" data-bs-target="#modalEvaluaciones">
+                        <i class="bi bi-pencil-square me-1"></i>Registrar notas
+                    </button>
+                    <span th:if="${periodoCerrado}" class="badge bg-secondary">Periodo cerrado: solo consulta</span>
+                </div>
+
+                <!-- Solo los alumnos de ESTA sección -->
+                <div class="table-responsive">
+                    <table class="table mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Estudiante</th>
+                                <th>Curso / Sección</th>
+                                <th class="col-hide-sm">Evaluación</th>
+                                <th>Nota</th>
+                                <th class="col-hide-sm">Fecha</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="e, stat : ${evaluaciones}">
+                            <td th:text="${stat.count}"></td>
+                            <td class="fw-semibold" th:text="${e.matricula.estudiante.nombre + ' ' + (e.matricula.estudiante.apellido != null ? e.matricula.estudiante.apellido : '')}"></td>
+                            <td th:text="${e.matricula.cursoPeriodo.curso.nombre + ' · Secc. ' + e.matricula.cursoPeriodo.seccion}"></td>
+                            <td class="col-hide-sm" th:text="${e.tipoEvaluacion}"></td>
+                            <td><span class="badge" th:classappend="${e.nota >= 11} ? ' bg-success' : ' bg-danger'" th:text="${e.nota}"></span></td>
+                            <td class="col-hide-sm text-muted" th:text="${e.fecha}"></td>
+                            <td>
+                                <button th:if="${!periodoCerrado}" type="button" class="btn btn-edit btn-sm me-1" th:onclick="'cargarEditar(' + ${e.id} + ')'" title="Editar">
+                                    <i class="bi bi-pencil-fill"></i>
+                                </button>
+                                <form th:if="${!periodoCerrado}" th:action="@{/evaluaciones/eliminar/{id}(id=${e.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar esta calificación?')">
+                                    <input type="hidden" name="seccionId" th:value="${seccion.id}" />
+                                    <button type="submit" class="btn btn-delete btn-sm" title="Eliminar"><i class="bi bi-trash-fill"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(evaluaciones)}">
+                            <td colspan="7" class="text-center py-4" style="color:#A79E9C;">
+                                <i class="bi bi-inbox fs-3 d-block mb-2"></i>Aún no hay calificaciones en esta sección.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 1: evaluaciones que existen para este curso-sección -->
+<div class="modal fade" id="modalEvaluaciones" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">REGISTRAR NOTAS</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="eval-row" th:each="c : ${componentes}">
+                    <div>
+                        <div class="eval-nombre" th:text="${c.nombre}"></div>
+                        <div class="eval-peso" th:text="'Peso: ' + ${c.peso} + '%'"></div>
+                    </div>
+                    <button type="button" class="btn btn-accent btn-sm"
+                            th:attr="data-id=${c.id},data-nombre=${c.nombre}"
+                            onclick="abrirNotas(this)">Registrar</button>
+                </div>
+                <div th:if="${#lists.isEmpty(componentes)}" class="text-center text-muted py-3">
+                    <i class="bi bi-info-circle fs-4 d-block mb-2"></i>
+                    Esta sección aún no tiene evaluaciones (prácticas, exámenes).<br>
+                    <a th:href="@{/componentes/{id}(id=${seccion.id})}" class="btn btn-sm btn-outline-secondary mt-2">
+                        Crear evaluaciones
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL 2: lista de alumnos de la sección para colocar todas las notas -->
+<div class="modal fade" id="modalNotas" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Registrar notas: <span id="tituloEvaluacion"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form th:action="@{/evaluaciones/guardar-lote}" method="post" id="formNotas">
+                <input type="hidden" name="seccionId" th:value="${seccion.id}" />
+                <input type="hidden" name="componenteId" id="componenteIdInput" />
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th style="width:70px;">N°</th>
+                                    <th>Estudiante</th>
+                                    <th style="width:150px;">Nota (0 a 20)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="m, st : ${alumnos}">
+                                <td class="text-muted" th:text="${st.count}"></td>
+                                <td class="fw-semibold" th:text="${m.estudiante.nombre + ' ' + (m.estudiante.apellido != null ? m.estudiante.apellido : '')}"></td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" max="20" class="form-control form-control-sm nota-input"
+                                           th:name="'nota_' + ${m.id}" th:attr="data-mat=${m.id}" placeholder="0 - 20" />
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(alumnos)}">
+                                <td colspan="3" class="text-center py-3 text-muted">No hay estudiantes activos en esta sección.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="form-text">Si ya había una nota en esta evaluación, aparece cargada y se actualiza al guardar. Las casillas vacías no se modifican.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success btn-sm" th:disabled="${#lists.isEmpty(alumnos)}">
+                        <i class="bi bi-check-all me-1"></i>Guardar todas las notas
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR una calificación puntual -->
+<div class="modal fade" id="modalEditar" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-pencil-fill me-2"></i>Editar calificación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form th:action="@{/evaluaciones/actualizar}" th:object="${evaluacionEditar}" method="post" id="formEditar">
+                <input type="hidden" name="seccionId" th:value="${seccion.id}" />
+                <input type="hidden" th:field="*{id}" id="editId">
+                <input type="hidden" th:field="*{fecha}" id="editFecha">
+                <input type="hidden" th:field="*{tipoEvaluacion}" id="editTipo">
+                <div class="modal-body">
+                    <p class="mb-2">Evaluación: <strong id="editTipoTexto"></strong></p>
+                    <label class="form-label fw-bold">Nota *</label>
+                    <input type="number" th:field="*{nota}" id="editNota" min="0" max="20" step="0.01" class="form-control" required>
+                    <div class="form-text">De 0 a 20. La fecha se actualiza automáticamente.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-accent btn-sm"><i class="bi bi-save me-1"></i>Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+    const _sb = document.getElementById('sidebar'),
+          _ov = document.getElementById('sidebar-overlay'),
+          _btn = document.getElementById('sidebarToggle');
+    if (_btn && _sb && _ov) {
+        _btn.addEventListener('click', () => { _sb.classList.add('sidebar-open'); _ov.classList.add('show'); });
+        _ov.addEventListener('click', () => { _sb.classList.remove('sidebar-open'); _ov.classList.remove('show'); });
+    }
+
+    // Notas ya registradas: "componenteId-matriculaId" -> nota
+    const notasPrevias = /*[[${notasPrevias}]]*/ {};
+
+    // Del modal de evaluaciones pasa al modal con la lista de alumnos
+    function abrirNotas(btn) {
+        const compId = btn.dataset.id;
+        document.getElementById('componenteIdInput').value = compId;
+        document.getElementById('tituloEvaluacion').textContent = btn.dataset.nombre;
+        document.querySelectorAll('#formNotas .nota-input').forEach(inp => {
+            const previa = notasPrevias[compId + '-' + inp.dataset.mat];
+            inp.value = (previa !== undefined && previa !== null) ? previa : '';
+        });
+        const m1 = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEvaluaciones'));
+        const el2 = document.getElementById('modalNotas');
+        document.getElementById('modalEvaluaciones').addEventListener('hidden.bs.modal', function once() {
+            this.removeEventListener('hidden.bs.modal', once);
+            bootstrap.Modal.getOrCreateInstance(el2).show();
+        });
+        m1.hide();
+    }
+
+    function cargarEditar(id) {
+        fetch('/evaluaciones/editar/' + id)
+            .then(res => { if (!res.ok) throw new Error(); return res.json(); })
+            .then(data => {
+                document.getElementById('editId').value = data.id || '';
+                document.getElementById('editFecha').value = data.fecha || '';
+                document.getElementById('editTipo').value = data.tipoEvaluacion || '';
+                document.getElementById('editTipoTexto').textContent = data.tipoEvaluacion || '';
+                document.getElementById('editNota').value = data.nota ?? '';
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditar')).show();
+            })
+            .catch(() => alert('No se pudo obtener la calificación para editar.'));
+    }
+</script>
+</body>
+</html>
