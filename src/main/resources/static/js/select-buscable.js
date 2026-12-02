@@ -45,6 +45,40 @@
     var input = panel.querySelector('.sb-input');
     var lista = panel.querySelector('.sb-lista');
 
+    // Mensaje de "campo obligatorio" bajo el control
+    var feedback = document.createElement('div');
+    feedback.className = 'sb-feedback';
+    feedback.textContent = select.getAttribute('data-msg-requerido') || 'Debes seleccionar una opción.';
+    wrap.appendChild(feedback);
+
+    // El campo es obligatorio: lo validamos nosotros y quitamos el "required"
+    // nativo para que el navegador no intente validar un <select> oculto.
+    var obligatorio = select.hasAttribute('required');
+    if (obligatorio) select.removeAttribute('required');
+
+    function vacioSel() {
+      var op = select.options[select.selectedIndex];
+      return !op || op.value === '' || op.disabled;
+    }
+    function marcarInvalido() { wrap.classList.add('sb-invalido'); }
+    function limpiarInvalido() { wrap.classList.remove('sb-invalido'); }
+    select._sbValidar = function () {
+      if (obligatorio && vacioSel()) { marcarInvalido(); return false; }
+      limpiarInvalido();
+      return true;
+    };
+
+    // Error que ya llegó desde el servidor (th:errorclass="is-invalid"):
+    // como el <select> queda oculto, mostramos su mensaje bajo el botón.
+    if (select.classList.contains('is-invalid')) {
+      var fbServidor = wrap.nextElementSibling;
+      if (fbServidor && fbServidor.classList.contains('invalid-feedback') && fbServidor.textContent.trim()) {
+        feedback.textContent = fbServidor.textContent.trim();
+        fbServidor.style.display = 'none';
+      }
+      marcarInvalido();
+    }
+
     function textoSeleccionado() {
       var op = select.options[select.selectedIndex];
       return op ? op.textContent.trim() : '';
@@ -111,7 +145,28 @@
     });
 
     // Si el <select> cambia por otro código (dropdowns dependientes), refrescamos
-    select.addEventListener('change', pintarBoton);
+    select.addEventListener('change', function () { pintarBoton(); if (!vacioSel()) limpiarInvalido(); });
+
+    // Validación al enviar el formulario (una sola vez por formulario)
+    var form = select.form;
+    if (form && !form.dataset.sbSubmit) {
+      form.dataset.sbSubmit = '1';
+      form.addEventListener('submit', function (ev) {
+        var malos = [];
+        form.querySelectorAll('select.sb-select-oculto').forEach(function (s) {
+          if (s._sbValidar && !s._sbValidar()) malos.push(s);
+        });
+        if (malos.length) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var primero = malos[0].closest('.sb-wrap');
+          if (primero) {
+            primero.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            primero.querySelector('.sb-boton').focus();
+          }
+        }
+      }, true);
+    }
     new MutationObserver(function () { pintarBoton(); if (wrap.classList.contains('sb-abierto')) render(input.value); })
       .observe(select, { childList: true });
 

@@ -484,6 +484,12 @@ body {
 .sb-item.sb-deshabilitado:hover { background: transparent; }
 .sb-vacio { padding: 0.8rem; text-align: center; color: var(--color-mid); font-size: 0.82rem; }
 
+/* Estado inválido (campo obligatorio sin elegir / error del servidor) */
+.sb-feedback { display: none; color: #dc3545; font-size: 0.8rem; margin-top: 0.25rem; }
+.sb-invalido .sb-boton { border-color: #dc3545; }
+.sb-invalido .sb-boton:focus { box-shadow: 0 0 0 0.2rem rgba(220,53,69,0.2); }
+.sb-invalido .sb-feedback { display: block; }
+
 /* ══════════════════════════════════════════════════════
    TARJETAS DE CURSO (Mis cursos) — estilo portal UTP
    ══════════════════════════════════════════════════════ */

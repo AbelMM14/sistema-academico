@@ -136,7 +136,8 @@
         <p class="small text-muted">Puedes matricular en cualquier periodo planificado o activo, aunque la matrícula de estudiantes esté cerrada. Se valida que haya vacantes y que el estudiante no esté ya en ese curso y periodo.</p>
         <div class="mb-3">
             <label class="form-label" for="nEstudiante">Estudiante</label>
-            <select th:field="*{estudianteId}" id="nEstudiante" th:errorclass="is-invalid" class="form-select" required>
+            <select th:field="*{estudianteId}" id="nEstudiante" th:errorclass="is-invalid" class="form-select" required
+                    data-msg-requerido="Elige un estudiante de la lista.">
                 <option value="">Selecciona un estudiante</option>
                 <option th:each="e : ${estudiantes}" th:value="${e.id}" th:text="${e.apellido + ', ' + e.nombre + ' · DNI ' + e.dni}"></option>
             </select>
@@ -144,7 +145,8 @@
         </div>
         <div class="mb-1">
             <label class="form-label" for="nSeccion">Sección</label>
-            <select th:field="*{cursoPeriodoId}" id="nSeccion" th:errorclass="is-invalid" class="form-select" required>
+            <select th:field="*{cursoPeriodoId}" id="nSeccion" th:errorclass="is-invalid" class="form-select" required
+                    data-msg-requerido="Elige la sección (curso y periodo) a matricular.">
                 <option value="">Selecciona una sección</option>
                 <option th:each="s : ${seccionesMatricula}" th:with="libres=${s.vacantes - matriculados.getOrDefault(s.id, 0L)}"
                         th:value="${s.id}" th:disabled="${libres <= 0}"
