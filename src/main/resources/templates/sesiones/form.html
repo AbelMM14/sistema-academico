@@ -118,5 +118,6 @@
     const f=document.getElementById('formSesion');
     f.addEventListener('submit',e=>{if(!f.checkValidity()){e.preventDefault();e.stopPropagation();}f.classList.add('was-validated');});
 </script>
+<script th:src="@{/js/select-buscable.js}"></script>
 </body>
 </html>

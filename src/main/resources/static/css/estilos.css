@@ -414,6 +414,169 @@ body {
     .top-navbar .page-title { font-size: 0.85rem; }
 }
 
+/* ══════════════════════════════════════════════════════
+   SELECT BUSCABLE — Desplegable con búsqueda dinámica
+   ══════════════════════════════════════════════════════ */
+.sb-wrap { position: relative; }
+.sb-select-oculto {
+    position: absolute !important;
+    opacity: 0; width: 1px; height: 1px;
+    pointer-events: none; margin: 0; padding: 0;
+}
+.sb-boton {
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.sb-boton.sb-placeholder { color: #8a8a8a; }
+.sb-wrap.sb-abierto .sb-boton {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 0.2rem rgba(181,136,99,0.2);
+}
+
+.sb-panel {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    z-index: 1060;
+    background: #fff;
+    border: 1px solid #e0d8d2;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(16,35,42,0.15);
+    overflow: hidden;
+}
+.sb-wrap.sb-abierto .sb-panel { display: block; }
+
+.sb-buscador-box { position: relative; padding: 0.5rem; border-bottom: 1px solid #f0ece8; }
+.sb-lupa {
+    position: absolute;
+    left: 1rem; top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-accent);
+    font-size: 0.85rem;
+    pointer-events: none;
+}
+.sb-input {
+    width: 100%;
+    border: 1px solid #e0d8d2;
+    border-radius: 7px;
+    padding: 0.4rem 0.6rem 0.4rem 2rem;
+    font-size: 0.85rem;
+    outline: none;
+}
+.sb-input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 0.15rem rgba(181,136,99,0.18); }
+
+.sb-lista { max-height: 240px; overflow-y: auto; padding: 0.3rem; }
+.sb-item {
+    padding: 0.5rem 0.7rem;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    color: var(--color-dark);
+    transition: background-color 0.12s;
+}
+.sb-item:hover { background-color: #faf4ee; }
+.sb-item.sb-activo { background-color: var(--color-accent); color: #fff; font-weight: 600; }
+.sb-item.sb-deshabilitado { color: #b5b0ac; cursor: default; }
+.sb-item.sb-deshabilitado:hover { background: transparent; }
+.sb-vacio { padding: 0.8rem; text-align: center; color: var(--color-mid); font-size: 0.82rem; }
+
+/* ══════════════════════════════════════════════════════
+   TARJETAS DE CURSO (Mis cursos) — estilo portal UTP
+   ══════════════════════════════════════════════════════ */
+.curso-card {
+    background: #fff;
+    border: 1px solid #ece4dd;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(16,35,42,0.06);
+    transition: transform 0.18s, box-shadow 0.18s;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+.curso-card:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(16,35,42,0.13); }
+
+.curso-portada {
+    height: 120px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+}
+.curso-portada i { font-size: 2.6rem; opacity: 0.9; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25)); }
+/* Degradados rotativos por tarjeta (6 variantes) */
+.curso-portada.g0 { background: linear-gradient(135deg, #10232A, #3D4D55); }
+.curso-portada.g1 { background: linear-gradient(135deg, #B58863, #d6a97e); }
+.curso-portada.g2 { background: linear-gradient(135deg, #3D4D55, #6b8089); }
+.curso-portada.g3 { background: linear-gradient(135deg, #8a5a3c, #B58863); }
+.curso-portada.g4 { background: linear-gradient(135deg, #1565C0, #4a90d9); }
+.curso-portada.g5 { background: linear-gradient(135deg, #2E7D32, #5fa463); }
+
+.curso-progreso {
+    position: absolute;
+    left: 12px; bottom: -11px;
+    background: var(--color-accent);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.15rem 0.55rem;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+.curso-body { padding: 1.1rem 1rem 0.6rem; flex: 1; }
+.curso-periodo {
+    display: inline-block;
+    background: #f0ece8;
+    color: var(--color-secondary);
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 0.12rem 0.5rem;
+    border-radius: 5px;
+    margin-bottom: 0.5rem;
+}
+.curso-nombre {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--color-sidebar);
+    margin: 0 0 0.25rem;
+    line-height: 1.25;
+}
+.curso-codigo { color: var(--color-mid); font-size: 0.78rem; }
+
+/* Pie con el docente (avatar + nombre), como en el portal */
+.curso-docente {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.7rem 1rem;
+    border-top: 1px solid #f0ece8;
+}
+.curso-docente .avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--color-sidebar);
+    color: var(--color-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+.curso-docente .nombre { font-size: 0.8rem; color: var(--color-secondary); line-height: 1.2; }
+
+.curso-card .btn-accent { border-radius: 0 0 14px 14px; }
+
+/* Buscador de tarjetas de curso */
+.cursos-toolbar { max-width: 420px; }
+.cursos-toolbar .bi-search { color: var(--color-accent); }
+.cursos-sin-resultados { display: none; }
+
 /* ── Validación de formularios ─────────────────────────────────────────
    Solo se marca en rojo lo que está mal. El navegador no puede saber si un DNI,
    email o teléfono ya existe, así que no se muestra un check verde que lo dé por bueno. */
