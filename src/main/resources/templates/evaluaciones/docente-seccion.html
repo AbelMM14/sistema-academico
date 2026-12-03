@@ -53,6 +53,18 @@
                     <span th:if="${periodoCerrado}" class="badge bg-secondary">Periodo cerrado: solo consulta</span>
                 </div>
 
+                <form th:action="@{/evaluaciones}" method="get" class="p-3 border-bottom d-flex flex-wrap align-items-end gap-2">
+                    <input type="hidden" name="seccionId" th:value="${seccion.id}">
+                    <div style="min-width:220px;max-width:360px;flex:1">
+                        <label for="tipoEvaluacionFiltro" class="form-label small mb-1">Tipo de evaluación</label>
+                        <select id="tipoEvaluacionFiltro" name="tipo" class="form-select form-select-sm">
+                            <option value="">Todas las evaluaciones</option>
+                            <option th:each="t : ${tiposEvaluacion}" th:value="${t}" th:text="${t}" th:selected="${t == tipoSeleccionado}"></option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-accent">Filtrar</button>
+                    <a th:href="@{/evaluaciones(seccionId=${seccion.id})}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
+                </form>
                 <!-- Solo los alumnos de ESTA sección -->
                 <div class="table-responsive">
                     <table class="table mb-0 align-middle">
@@ -87,7 +99,7 @@
                         </tr>
                         <tr th:if="${#lists.isEmpty(evaluaciones)}">
                             <td colspan="7" class="text-center py-4" style="color:#A79E9C;">
-                                <i class="bi bi-inbox fs-3 d-block mb-2"></i>Aún no hay calificaciones en esta sección.
+                                <i class="bi bi-inbox fs-3 d-block mb-2"></i>No hay calificaciones para la evaluación seleccionada o aún no se han registrado notas.
                             </td>
                         </tr>
                         </tbody>

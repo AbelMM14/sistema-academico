@@ -26,10 +26,10 @@
         <div class="page-content">
             <div th:if="${aviso}" class="alert alert-warning d-flex align-items-center gap-2 mb-3 py-2"><i class="bi bi-info-circle-fill"></i><span th:text="${aviso}"></span></div>
 
-            <form th:action="@{/historial}" method="get" class="tabla-container p-3 mb-3 d-flex flex-wrap gap-2 align-items-end">
-                <div th:if="${misSecciones != null}"><label class="form-label">Sección</label><select name="seccionId" class="form-select" onchange="this.form.estudianteId.value='';this.form.submit()"><option value="">Selecciona una sección</option><option th:each="c : ${misSecciones}" th:value="${c.id}" th:selected="${c.id == seccionId}" th:text="${c.curso.nombre + ' · ' + c.seccion + ' · ' + c.periodo.nombre}"></option></select></div>
-                <div th:if="${estudiantes != null}"><label class="form-label">Estudiante</label><select name="estudianteId" class="form-select"><option value="">Selecciona un estudiante</option><option th:each="e : ${estudiantes}" th:value="${e.id}" th:selected="${estudiante != null and e.id == estudiante.id}" th:text="${e.apellido + ', ' + e.nombre + ' · ' + e.dni}"></option></select></div>
-                <div><label class="form-label">Periodo</label><select name="periodoId" class="form-select"><option value="" th:if="${periodoId == null}">Sin periodo activo</option><option th:each="p : ${periodos}" th:value="${p.id}" th:selected="${p.id == periodoId}" th:text="${p.nombre}"></option></select></div><button type="submit" class="btn btn-accent">Aplicar filtro</button>
+            <form th:action="@{/historial}" method="get" class="tabla-container p-3 mb-3 d-flex flex-wrap gap-2 align-items-end" style="overflow:visible;position:relative;z-index:2">
+                <div th:if="${misSecciones != null}"><label class="form-label">Sección</label><select name="seccionId" class="form-select" data-nosearch onchange="this.form.estudianteId.value='';this.form.submit()"><option value="">Selecciona una sección</option><option th:each="c : ${misSecciones}" th:value="${c.id}" th:selected="${c.id == seccionId}" th:text="${c.curso.nombre + ' · ' + c.seccion + ' · ' + c.periodo.nombre}"></option></select></div>
+                <div th:if="${estudiantes != null}"><label class="form-label" for="historialEstudiante">Estudiante</label><select id="historialEstudiante" name="estudianteId" class="form-select" data-buscable="1"><option value="">Selecciona un estudiante</option><option th:each="e : ${estudiantes}" th:value="${e.id}" th:selected="${estudiante != null and e.id == estudiante.id}" th:text="${e.apellido + ', ' + e.nombre + ' · ' + e.dni}"></option></select></div>
+                <div><label class="form-label">Periodo</label><select name="periodoId" class="form-select" data-nosearch><option value="" th:if="${periodoId == null}">Sin periodo activo</option><option th:each="p : ${periodos}" th:value="${p.id}" th:selected="${p.id == periodoId}" th:text="${p.nombre}"></option></select></div><button type="submit" class="btn btn-accent">Aplicar filtro</button>
             </form>
 
             <th:block th:if="${estudiante != null}">
@@ -79,7 +79,7 @@
                         </table>
                     </div>
                 </div>
-                <p class="small mt-2 mb-0" style="color:#A79E9C;">Las tarjetas y la tabla corresponden al periodo seleccionado. El promedio por curso usa los pesos de las evaluaciones; el ponderado usa los créditos y excluye los cursos retirados.</p>
+                <p class="small mt-2 mb-0" style="color:#A79E9C;">Las tarjetas y la tabla corresponden al periodo seleccionado. Los cursos activos están en curso; aprobar o desaprobar requiere una nota final. Los promedios con notas parciales son provisionales.</p>
             </th:block>
 
             <div th:if="${estudiante == null and estudiantes != null}" class="tabla-container p-4 text-center" style="color:#A79E9C;">
@@ -88,4 +88,5 @@
         </div>
     </div>
 </div>
+<script th:src="@{/js/select-buscable.js}"></script>
 <script>const b=document.getElementById('sidebarToggle'),s=document.getElementById('sidebar'),o=document.getElementById('sidebar-overlay');if(b)b.onclick=()=>{s.classList.add('sidebar-open');o.classList.add('show')};if(o)o.onclick=()=>{s.classList.remove('sidebar-open');o.classList.remove('show')};</script></body></html>

@@ -1,6 +1,5 @@
 package com.academic.service;
 
-import com.academic.dto.EstudianteRiesgo;
 import com.academic.model.Evaluacion;
 
 import java.util.List;
@@ -20,5 +19,4 @@ public interface EvaluacionService {
 
     List<Evaluacion> buscarPorMatricula(Long matriculaId);
 
-    List<EstudianteRiesgo> listarEstudiantesEnRiesgo();
 }

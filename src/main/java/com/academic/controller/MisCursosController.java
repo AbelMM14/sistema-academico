@@ -17,14 +17,15 @@ public class MisCursosController {
     private final ComponenteEvaluacionRepository componentes;
     private final ContenidoSemanalRepository contenidos;
     private final AsignacionDocenteRepository docentes;
+    private final com.academic.service.SeguimientoAcademicoService seguimiento;
 
     public MisCursosController(EstudianteRepository estudiantes, MatriculaRepository matriculas,
         AsistenciaRepository asistencias, EvaluacionRepository evaluaciones,
         ComponenteEvaluacionRepository componentes, ContenidoSemanalRepository contenidos,
-        AsignacionDocenteRepository docentes) {
+        AsignacionDocenteRepository docentes, com.academic.service.SeguimientoAcademicoService seguimiento) {
         this.estudiantes=estudiantes; this.matriculas=matriculas;
         this.asistencias=asistencias; this.evaluaciones=evaluaciones;
-        this.componentes=componentes; this.contenidos=contenidos; this.docentes=docentes;
+        this.componentes=componentes; this.contenidos=contenidos; this.docentes=docentes; this.seguimiento=seguimiento;
     }
 
     private Estudiante estudiante(HttpSession session) {
@@ -56,6 +57,9 @@ public class MisCursosController {
             if(nota.getNota()!=null) {suma+=nota.getNota()*peso;pesos+=peso;}
         }
         model.addAttribute("matricula",matricula);
+        if ("ACTIVO".equals(matricula.getEstado()) && "ACTIVO".equals(matricula.getCursoPeriodo().getPeriodo().getEstado())) {
+            model.addAttribute("seguimiento", seguimiento.calcular(matricula));
+        }
         model.addAttribute("contenido",contenidos.findByCursoPeriodoIdOrderBySemanaAsc(seccionId));
         model.addAttribute("asistencias",registros);
         model.addAttribute("porcentajeAsistencia",registros.isEmpty()?null:Math.round(100.0*asistio/registros.size()));

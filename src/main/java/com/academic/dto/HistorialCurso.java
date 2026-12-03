@@ -17,6 +17,7 @@ public class HistorialCurso {
     private String periodo;
     private String docente;
     private String estadoMatricula;
+    private Double notaFinal;
     private Double promedio;
     private Long cantidadNotas;
 
@@ -26,7 +27,8 @@ public class HistorialCurso {
 
     public String getEstadoAcademico() {
         if ("RETIRADO".equals(estadoMatricula)) return "RETIRADO";
-        if (promedio == null) return "SIN NOTAS";
-        return promedio >= NOTA_APROBATORIA ? "APROBADO" : "DESAPROBADO";
+        if ("ACTIVO".equals(estadoMatricula)) return "EN CURSO";
+        if (!"CULMINADO".equals(estadoMatricula) || notaFinal == null) return "SIN NOTA FINAL";
+        return notaFinal >= NOTA_APROBATORIA ? "APROBADO" : "DESAPROBADO";
     }
 }

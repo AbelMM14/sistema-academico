@@ -28,43 +28,33 @@
                 <div class="col-sm-6 col-xl-4"><div class="stat-card"><div class="stat-icon docentes"><i class="bi bi-person-workspace"></i></div><div class="stat-info"><h3 th:text="${totalDocentes}">0</h3><p>Docentes</p></div></div></div>
                 <div class="col-sm-6 col-xl-4"><div class="stat-card"><div class="stat-icon cursos"><i class="bi bi-book-fill"></i></div><div class="stat-info"><h3 th:text="${totalCursos}">0</h3><p>Cursos</p></div></div></div>
                 <div class="col-sm-6 col-xl-4"><div class="stat-card"><div class="stat-icon matriculas"><i class="bi bi-journal-check"></i></div><div class="stat-info"><h3 th:text="${matriculasActivas}">0</h3><p>Matrículas activas</p></div></div></div>
-                <div class="col-sm-6 col-xl-4" th:if="${estudiantesRiesgo != null}"><div class="stat-card"><div class="stat-icon riesgo"><i class="bi bi-exclamation-triangle-fill"></i></div><div class="stat-info"><h3 th:text="${#lists.size(estudiantesRiesgo)}">0</h3><p>En riesgo académico</p></div></div></div>
+                <div class="col-sm-6 col-xl-4" th:if="${alertas != null}"><div class="stat-card"><div class="stat-icon riesgo"><i class="bi bi-exclamation-triangle-fill"></i></div><div class="stat-info"><h3 th:text="${#lists.size(alertas)}">0</h3><p>Estudiantes con alertas</p></div></div></div>
                 <div class="col-sm-6 col-xl-4"><div class="stat-card"><div class="stat-icon usuarios"><i class="bi bi-person-fill-gear"></i></div><div class="stat-info"><h3 th:text="${totalUsuarios}">0</h3><p>Usuarios</p></div></div></div>
             </div>
 
             <div class="row g-4">
-                <!-- Riesgo académico (personal administrativo y docentes) -->
-                <div class="col-xl-8" th:if="${estudiantesRiesgo != null}">
+                <!-- Alertas por curso del periodo actual -->
+                <div class="col-xl-8">
                     <div class="card panel-card h-100">
-                        <div class="card-header d-flex justify-content-between align-items-center py-3">
-                            <span><i class="bi bi-exclamation-triangle-fill me-2" style="color:#B58863;"></i>Estudiantes en riesgo académico</span>
-                            <span class="badge" style="background-color:#B58863;">Promedio &lt; 11</span>
+                        <div class="card-header py-3"><i class="bi bi-exclamation-triangle-fill me-2" style="color:#B58863;"></i>Seguimiento académico
+                            <small class="text-muted" th:text="${periodoSeguimiento != null ? periodoSeguimiento.nombre : 'Sin periodo activo'}"></small>
                         </div>
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table mb-0 align-middle">
-                                    <thead><tr><th>Estudiante</th><th class="col-hide-sm">DNI</th><th>Promedio</th><th class="col-hide-sm">Cursos &lt; 11</th><th th:if="${session.usuario.rol == 'ADMIN'}"></th></tr></thead>
-                                    <tbody>
-                                    <tr th:each="r : ${estudiantesRiesgo}">
-                                        <td th:text="${r.apellido + ', ' + r.nombre}"></td>
-                                        <td class="col-hide-sm" th:text="${r.dni}"></td>
-                                        <td><span class="badge bg-danger" th:text="${#numbers.formatDecimal(r.promedio, 1, 2)}"></span></td>
-                                        <td class="col-hide-sm" th:text="${r.cursosDesaprobados}"></td>
-                                        <td th:if="${session.usuario.rol == 'ADMIN'}" class="text-end">
-                                            <a th:href="@{/historial(estudianteId=${r.id})}" class="btn btn-sm btn-outline-secondary" title="Ver historial"><i class="bi bi-clock-history"></i></a>
-                                        </td>
-                                    </tr>
-                                    <tr th:if="${#lists.isEmpty(estudiantesRiesgo)}">
-                                        <td colspan="5" class="text-center py-4" style="color:#A79E9C;"><i class="bi bi-emoji-smile fs-3 d-block mb-2"></i>Ningún estudiante con matrícula activa tiene promedio menor a 11.</td>
-                                    </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div class="card-body">
+                            <p class="small text-muted">Promedio menor a 11: alerta temprana antes del 40 % evaluado y riesgo desde el 40 %. Solo se consideran notas registradas en cursos con pesos configurados al 100 %.</p>
+                            <p th:if="${periodoSeguimiento == null}" class="text-muted mb-0">No hay un periodo activo para evaluar.</p>
+                            <p th:if="${periodoSeguimiento != null and #lists.isEmpty(alertas)}" class="text-muted mb-0">No hay alertas con las notas disponibles. Los cursos sin notas o con evaluaciones sin configurar no se clasifican.</p>
+                            <details class="border rounded p-3 mb-2" th:each="a : ${alertas}">
+                                <summary class="fw-semibold" style="cursor:pointer"><span th:text="${a.estudiante.apellido + ', ' + a.estudiante.nombre}"></span> <span class="badge bg-secondary" th:text="${#lists.size(a.cursos) + ' curso(s) con alerta'}"></span></summary>
+                                <div class="table-responsive mt-2"><table class="table table-sm align-middle mb-2"><thead><tr><th>Curso</th><th>Promedio</th><th>Evaluado</th><th>Seguimiento</th></tr></thead><tbody>
+                                    <tr th:each="c : ${a.cursos}"><td th:text="${c.matricula.cursoPeriodo.curso.nombre + ' · ' + c.matricula.cursoPeriodo.seccion}"></td><td th:text="${#numbers.formatDecimal(c.promedio, 1, 2)}"></td><td th:text="${#numbers.formatDecimal(c.porcentajeEvaluado, 1, 2) + '%'}"></td><td><span class="badge" th:classappend="${c.situacion == 'Riesgo académico'} ? 'bg-danger' : 'bg-warning text-dark'" th:text="${c.situacion}"></span></td></tr>
+                                </tbody></table></div>
+                                <a class="btn btn-sm btn-outline-secondary" th:href="@{/historial(estudianteId=${a.estudiante.id})}">Ver historial</a>
+                            </details>
                         </div>
                     </div>
                 </div>
 
-                <div th:class="${estudiantesRiesgo != null} ? 'col-xl-4' : 'col-12'">
+                <div class="col-xl-4">
                     <div class="card panel-card h-100">
                         <div class="card-header py-3"><i class="bi bi-person-circle me-2" style="color:#B58863;"></i>Bienvenido, <span th:text="${session.usuario.nombre}"></span></div>
                         <div class="card-body">

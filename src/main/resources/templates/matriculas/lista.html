@@ -28,50 +28,25 @@
             <div th:if="${error}" class="alert alert-danger d-flex align-items-center gap-2 mb-3 py-2"><i class="bi bi-exclamation-triangle-fill"></i><span th:text="${error}"></span></div>
 
             <!-- Filtros -->
-            <div class="tabla-container mb-3">
+            <div class="tabla-container mb-3" style="overflow:visible;position:relative;z-index:2">
                 <form th:action="@{/matriculas}" method="get" class="p-3" id="formFiltros">
                     <div class="row g-2 align-items-end">
-                        <div class="col-12 col-md-6 col-xl-2">
+                        <div class="col-12 col-md-5">
                             <label class="form-label small mb-1" for="fQ">Estudiante</label>
-                            <input type="search" id="fQ" name="q" class="form-control form-control-sm" maxlength="60"
+                            <input type="search" id="fQ" name="q" class="form-control form-control-sm" maxlength="60" placeholder="Nombre, apellido o DNI"
                                    th:value="${filtros.q}">
                         </div>
-                        <div class="col-6 col-md-3 col-xl-2">
+                        <div class="col-12 col-md-4">
                             <label class="form-label small mb-1" for="fPeriodo">Periodo</label>
-                            <select id="fPeriodo" name="periodoId" class="form-select form-select-sm">
+                            <select id="fPeriodo" name="periodoId" class="form-select form-select-sm" data-nosearch>
                                 <option value="">Todos</option>
                                 <option th:each="p : ${periodos}" th:value="${p.id}" th:selected="${p.id == filtros.periodoId}"
                                         th:text="${p.nombre + (p.estado == 'ACTIVO' ? ' (activo)' : '')}"></option>
                             </select>
                         </div>
-                        <div class="col-6 col-md-3 col-xl-2">
-                            <label class="form-label small mb-1" for="fCurso">Curso</label>
-                            <select id="fCurso" name="cursoId" class="form-select form-select-sm">
-                                <option value="">Todos</option>
-                                <option th:each="c : ${cursos}" th:value="${c.id}" th:selected="${c.id == filtros.cursoId}"
-                                        th:text="${c.nombre}"></option>
-                            </select>
-                        </div>
-                        <div class="col-6 col-md-3 col-xl-2">
-                            <label class="form-label small mb-1" for="fSeccion">Sección</label>
-                            <select id="fSeccion" name="seccionId" class="form-select form-select-sm">
-                                <option value="">Todas</option>
-                                <option th:each="s : ${secciones}" th:value="${s.id}" th:selected="${s.id == filtros.seccionId}"
-                                        th:attr="data-periodo=${s.periodo.id},data-curso=${s.curso.id}"
-                                        th:text="${s.curso.nombre + ' · ' + s.seccion + ' · ' + s.periodo.nombre}"></option>
-                            </select>
-                        </div>
-                        <div class="col-6 col-md-3 col-xl-2">
-                            <label class="form-label small mb-1" for="fEstado">Estado</label>
-                            <select id="fEstado" name="estado" class="form-select form-select-sm">
-                                <option value="">Todos</option>
-                                <option th:each="e : ${estados}" th:value="${e}" th:selected="${e == filtros.estado}"
-                                        th:text="${#strings.capitalize(#strings.toLowerCase(e))}"></option>
-                            </select>
-                        </div>
-                        <div class="col-12 col-md-6 col-xl-2 d-flex gap-2">
+                        <div class="col-12 col-md-3 d-flex gap-2">
                             <button type="submit" class="btn btn-sm btn-accent flex-grow-1"><i class="bi bi-funnel-fill me-1"></i>Filtrar</button>
-                            <a th:href="@{/matriculas(periodoId='')}" class="btn btn-sm btn-outline-secondary" title="Quitar filtros">Limpiar</a>
+                            <a th:href="@{/matriculas}" class="btn btn-sm btn-outline-secondary" title="Quitar filtros">Limpiar</a>
                         </div>
                     </div>
                 </form>
@@ -80,7 +55,7 @@
             <div class="tabla-container">
                 <div class="tabla-header">
                     <div>
-                        <h5 class="mb-1">Registros de cursos encontrados: <span th:text="${#lists.size(matriculas)}"></span></h5>
+                        <h5 class="mb-1">Matrículas por curso: <span th:text="${#lists.size(matriculas)}"></span></h5>
                         <div class="d-flex gap-2 flex-wrap small">
                             <span class="badge bg-success-subtle text-success-emphasis" th:text="${'Activas: ' + totales['ACTIVO']}"></span>
                             <span class="badge bg-danger-subtle text-danger-emphasis" th:text="${'Retiradas: ' + totales['RETIRADO']}"></span>
@@ -89,7 +64,7 @@
                     </div>
                     <button class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#modalNueva"><i class="bi bi-plus-lg me-1"></i> Nueva matrícula</button>
                 </div>
-                <div class="table-responsive"><table class="table mb-0 align-middle"><thead><tr><th>Estudiante</th><th>Periodo</th><th>Cursos encontrados</th><th>Detalle</th></tr></thead><tbody>
+                <div class="table-responsive"><table class="table mb-0 align-middle"><thead><tr><th>Estudiante</th><th>Periodo</th><th>Cursos en el periodo</th><th>Detalle</th></tr></thead><tbody>
                     <th:block th:each="grupo : ${grupos}"><tr th:with="primero=${grupo.value[0]}"><td><span th:text="${primero.estudiante.apellido + ', ' + primero.estudiante.nombre}"></span><br><small th:text="${'DNI ' + primero.estudiante.dni}"></small></td><td th:text="${primero.cursoPeriodo.periodo.nombre}"></td><td th:text="${#lists.size(grupo.value)}"></td><td><button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" th:attr="data-bs-target=${'#grupo-' + grupo.key},aria-controls=${'grupo-' + grupo.key}" aria-expanded="false">Ver cursos</button></td></tr>
                     <tr><td colspan="4" class="p-0"><div class="collapse" th:id="${'grupo-' + grupo.key}"><div class="p-3"><table class="table table-sm"><thead><tr><th>Curso</th><th>Sección</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr th:each="m : ${grupo.value}"><td th:text="${m.cursoPeriodo.curso.nombre}"></td><td th:text="${m.cursoPeriodo.seccion}"></td><td th:text="${m.estado}"></td><td><a th:href="@{/matriculas/{id}(id=${m.id})}" class="btn btn-sm btn-outline-secondary">Detalle</a> <form th:if="${m.estado == 'ACTIVO' and !m.cursoPeriodo.periodo.cerrado}" th:action="@{/matriculas/baja/{id}(id=${m.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Retirar esta matrícula?')"><input type="hidden" name="volver" th:value="${consulta}"><button class="btn btn-sm btn-outline-danger">Dar de baja</button></form> <form th:if="${m.estado == 'RETIRADO' and !m.cursoPeriodo.periodo.cerrado}" th:action="@{/matriculas/{id}/reactivar(id=${m.id})}" method="post" class="d-inline"><input type="hidden" name="volver" th:value="${consulta}"><button class="btn btn-sm btn-outline-success">Reactivar</button></form></td></tr></tbody></table></div></div></td></tr></th:block>
                     <tr th:if="${#maps.isEmpty(grupos)}"><td colspan="4" class="text-center text-muted py-4">No hay matrículas con estos filtros.</td></tr></tbody></table></div>
@@ -137,21 +112,6 @@
     if (btn) btn.addEventListener('click', () => { sb.classList.add('sidebar-open'); ov.classList.add('show'); });
     if (ov) ov.addEventListener('click', () => { sb.classList.remove('sidebar-open'); ov.classList.remove('show'); });
 
-    // Filtro en cascada: la lista de secciones solo muestra las del periodo y curso elegidos
-    (function () {
-        const periodo = document.getElementById('fPeriodo'), curso = document.getElementById('fCurso'), seccion = document.getElementById('fSeccion');
-        function actualizar() {
-            seccion.querySelectorAll('option[data-periodo]').forEach(o => {
-                const visible = (!periodo.value || o.dataset.periodo === periodo.value) && (!curso.value || o.dataset.curso === curso.value);
-                o.hidden = !visible;
-                o.disabled = !visible;
-                if (!visible && o.selected) seccion.value = '';
-            });
-        }
-        periodo.addEventListener('change', actualizar);
-        curso.addEventListener('change', actualizar);
-        actualizar();
-    })();
 </script>
 <script th:inline="javascript">
     const abrirModal = /*[[${abrirModal}]]*/ null;

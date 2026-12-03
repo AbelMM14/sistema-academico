@@ -44,13 +44,14 @@ public class EvaluacionController {
 
     @GetMapping
     public String listar(@RequestParam(name = "seccionId", required = false) Long seccionId,
+                         @RequestParam(name = "tipo", required = false) String tipo,
                          HttpSession session, Model model) {
         Usuario usuario = (Usuario) session.getAttribute("usuario");
         if (usuario == null) {
             return "redirect:/login";
         }
         if (seccionId == null) return esDocente(usuario) ? "redirect:/dashboard" : "redirect:/asignaciones";
-        return vistaSeccionDocente(usuario, seccionId, model);
+        return vistaSeccionDocente(usuario, seccionId, tipo, model);
     }
 
     @PostMapping("/guardar")
@@ -244,7 +245,7 @@ public class EvaluacionController {
     }
 
     /** Pantalla 2 del docente: calificaciones de UNA sección, con el botón "Registrar notas". */
-    private String vistaSeccionDocente(Usuario usuario, Long seccionId, Model model) {
+    private String vistaSeccionDocente(Usuario usuario, Long seccionId, String tipo, Model model) {
         CursoPeriodo seccion = cursoPeriodoService.buscarPorId(seccionId).orElse(null);
         if (seccion == null || (esDocente(usuario) && !cursoPeriodoService.dictaSeccion(usuario.getId(), seccion))) {
             return "redirect:/evaluaciones";
@@ -263,9 +264,16 @@ public class EvaluacionController {
             }
         }
 
+        List<String> tipos = evaluaciones.stream().map(Evaluacion::getTipoEvaluacion)
+                .filter(t -> t != null && !t.isBlank()).distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+        String tipoSeleccionado = tipo == null ? "" : tipo.trim();
+        List<Evaluacion> notasVisibles = tipoSeleccionado.isEmpty() ? evaluaciones : evaluaciones.stream()
+                .filter(e -> tipoSeleccionado.equals(e.getTipoEvaluacion())).toList();
+        model.addAttribute("tiposEvaluacion", tipos);
+        model.addAttribute("tipoSeleccionado", tipoSeleccionado);
         model.addAttribute("seccion", seccion);
         model.addAttribute("alumnos", alumnos);
-        model.addAttribute("evaluaciones", evaluaciones);
+        model.addAttribute("evaluaciones", notasVisibles);
         model.addAttribute("componentes", componentes.listar(seccionId));
         model.addAttribute("notasPrevias", notasPrevias);
         model.addAttribute("periodoCerrado", seccion.getPeriodo() != null && seccion.getPeriodo().isCerrado());

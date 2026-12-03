@@ -220,7 +220,8 @@ body {
 .badge-estado.APROBADO, .badge-estado.PRESENTE   { background-color: #2E7D32; }
 .badge-estado.DESAPROBADO, .badge-estado.AUSENTE { background-color: #B42318; }
 .badge-estado.TARDANZA                           { background-color: #B58863; }
-.badge-estado.RETIRADO, .badge-estado.SIN-NOTAS  { background-color: #A79E9C; }
+.badge-estado.EN-CURSO { background-color: #346a87; }
+.badge-estado.RETIRADO, .badge-estado.SIN-NOTAS, .badge-estado.SIN-NOTA-FINAL  { background-color: #A79E9C; }
 
 /* Planilla de asistencia: opciones como botones */
 .asistencia-opciones .btn { font-size: 0.78rem; padding: 0.25rem 0.6rem; }

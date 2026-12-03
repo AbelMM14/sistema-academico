@@ -16,7 +16,7 @@ public class DashboardController {
     @Autowired private CursoService cursos;
     @Autowired private UsuarioService usuarios;
     @Autowired private MatriculaService matriculas;
-    @Autowired private EvaluacionService evaluaciones;
+    @Autowired private SeguimientoAcademicoService seguimiento;
     @Autowired private CursoPeriodoService secciones;
     @Autowired private SesionService sesiones;
     @Autowired private PeriodoAcademicoService periodos;
@@ -32,7 +32,9 @@ public class DashboardController {
             model.addAttribute("totalCursos", cursos.contarTotal());
             model.addAttribute("totalUsuarios", usuarios.contarTotal());
             model.addAttribute("matriculasActivas", matriculas.contarActivas());
-            model.addAttribute("estudiantesRiesgo", evaluaciones.listarEstudiantesEnRiesgo());
+            var periodo = periodos.periodoActivo().orElse(null);
+            model.addAttribute("periodoSeguimiento", periodo);
+            model.addAttribute("alertas", periodo == null ? List.of() : seguimiento.alertasDelPeriodo(periodo.getId()));
             return "dashboard";
         }
         if ("DOCENTE".equals(usuario.getRol())) {

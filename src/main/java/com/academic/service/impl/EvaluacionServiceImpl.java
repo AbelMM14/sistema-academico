@@ -1,6 +1,5 @@
 package com.academic.service.impl;
 
-import com.academic.dto.EstudianteRiesgo;
 import com.academic.model.Evaluacion;
 import com.academic.repository.EvaluacionRepository;
 import com.academic.service.EvaluacionService;
@@ -89,8 +88,4 @@ public class EvaluacionServiceImpl implements EvaluacionService {
         return repository.findByMatriculaId(matriculaId);
     }
 
-    @Override
-    public List<EstudianteRiesgo> listarEstudiantesEnRiesgo() {
-        return repository.findEstudiantesEnRiesgo();
-    }
 }

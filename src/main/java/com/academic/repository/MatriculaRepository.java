@@ -12,6 +12,7 @@ import java.util.List;
 @Repository
 public interface MatriculaRepository extends JpaRepository<Matricula, Long> {
     List<Matricula> findByEstudianteId(Long estudianteId);
+    List<Matricula> findByCursoPeriodoPeriodoIdAndEstado(Long periodoId, String estado);
     List<Matricula> findByCursoPeriodoId(Long cursoPeriodoId);
     List<Matricula> findByCursoPeriodoIdAndEstadoOrderByEstudianteApellidoAsc(Long cursoPeriodoId, String estado);
     long countByEstado(String estado);
@@ -62,7 +63,7 @@ public interface MatriculaRepository extends JpaRepository<Matricula, Long> {
 
     /** Historial de un estudiante: matrícula + curso_periodo + curso + evaluaciones, con el promedio por matrícula. */
     @Query("select new com.academic.dto.HistorialCurso(m.id, c.codigo, c.nombre, c.creditos, p.nombre, "
-            + "concat(d.nombre, ' ', d.apellido), m.estado, coalesce(m.notaFinal, sum(e.nota * coalesce(ce.peso, 1.0)) / nullif(sum(coalesce(ce.peso, 1.0)), 0)), count(e)) "
+            + "concat(d.nombre, ' ', d.apellido), m.estado, m.notaFinal, coalesce(m.notaFinal, sum(e.nota * coalesce(ce.peso, 1.0)) / nullif(sum(coalesce(ce.peso, 1.0)), 0)), count(e)) "
             + "from Matricula m join m.cursoPeriodo cp join cp.curso c join cp.periodo p join cp.docente d "
             + "left join Evaluacion e on e.matricula = m left join e.componente ce "
             + "where m.estudiante.id = :estudianteId "

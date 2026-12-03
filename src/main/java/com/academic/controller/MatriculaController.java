@@ -43,9 +43,6 @@ public class MatriculaController {
     @GetMapping
     public String listar(@RequestParam(required = false) String q,
                          @RequestParam(required = false) String periodoId,
-                         @RequestParam(required = false) String cursoId,
-                         @RequestParam(required = false) String seccionId,
-                         @RequestParam(required = false) String estado,
                          HttpServletRequest request, HttpSession session, Model model) {
         Usuario usuario = (Usuario) session.getAttribute("usuario");
         model.addAttribute("paginaActual", "matriculas");
@@ -61,9 +58,6 @@ public class MatriculaController {
         Map<String, Object> filtros = new LinkedHashMap<>();
         filtros.put("q", q == null ? "" : q.trim());
         filtros.put("periodoId", periodo);
-        filtros.put("cursoId", numero(cursoId));
-        filtros.put("seccionId", numero(seccionId));
-        filtros.put("estado", estado == null ? "" : estado);
         model.addAttribute("filtros", filtros);
         model.addAttribute("consulta", request.getQueryString() == null ? "" : request.getQueryString());
         return vistaAdmin(model, null);
@@ -89,15 +83,11 @@ public class MatriculaController {
             Map<String, Object> filtros = new LinkedHashMap<>();
             filtros.put("q", "");
             filtros.put("periodoId", periodoService.periodoActivo().map(p -> p.getId()).orElse(null));
-            filtros.put("cursoId", null);
-            filtros.put("seccionId", null);
-            filtros.put("estado", "");
             model.addAttribute("filtros", filtros);
             model.addAttribute("consulta", "");
         }
         Map<String, Object> f = (Map<String, Object>) model.getAttribute("filtros");
-        List<Matricula> matriculas = matriculaService.filtrar((String) f.get("q"), (Long) f.get("periodoId"),
-                (Long) f.get("cursoId"), (Long) f.get("seccionId"), (String) f.get("estado"));
+        List<Matricula> matriculas = matriculaService.filtrar((String) f.get("q"), (Long) f.get("periodoId"), null, null, null);
 
         Map<String, Long> totales = new LinkedHashMap<>();
         for (String e : MatriculaService.ESTADOS) {
