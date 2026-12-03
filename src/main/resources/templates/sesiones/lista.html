@@ -24,12 +24,13 @@
             </div>
         </div>
         <div class="page-content">
+            <div th:replace="~{fragments/seccion :: menu(${seccion}, 'sesiones')}"></div>
             <div th:if="${mensaje}" class="alert alert-success d-flex align-items-center gap-2 mb-3 py-2"><i class="bi bi-check-circle-fill"></i><span th:text="${mensaje}"></span></div>
             <div th:if="${error}" class="alert alert-danger d-flex align-items-center gap-2 mb-3 py-2"><i class="bi bi-exclamation-triangle-fill"></i><span th:text="${error}"></span></div>
             <div class="tabla-container">
                 <div class="tabla-header">
                     <h5><i class="bi bi-calendar-event me-2" style="color:#B58863;"></i>Lista de Sesiones</h5>
-                    <a th:if="${session.usuario.rol == 'ADMIN' or session.usuario.rol == 'DOCENTE'}" th:href="@{/sesiones/nuevo}" class="btn btn-sm btn-accent"><i class="bi bi-plus-lg me-1"></i> Nueva Sesión</a>
+                    <a th:if="${session.usuario.rol == 'ADMIN' and !seccion.periodo.cerrado}" th:href="@{/sesiones/nuevo(seccionId=${seccion.id})}" class="btn btn-sm btn-accent"><i class="bi bi-plus-lg me-1"></i> Nueva Sesión</a>
                 </div>
                 <div class="table-responsive">
                     <table class="table mb-0">
@@ -46,7 +47,7 @@
                             <td class="col-hide-sm" th:text="${asistenciasPorSesion.getOrDefault(s.id, 0L)}"></td>
                             <td class="text-nowrap">
                                 <a th:href="@{/asistencias/sesion/{id}(id=${s.id})}" class="btn btn-sm btn-accent me-1" title="Tomar asistencia"><i class="bi bi-clipboard-check"></i></a>
-                                <th:block th:if="${session.usuario.rol == 'ADMIN' or session.usuario.rol == 'DOCENTE'}">
+                                <th:block th:if="${session.usuario.rol == 'ADMIN' and !seccion.periodo.cerrado}">
                                     <a th:href="@{/sesiones/editar/{id}(id=${s.id})}" class="btn btn-edit btn-sm me-1" title="Editar"><i class="bi bi-pencil-fill"></i></a>
                                     <form th:action="@{/sesiones/eliminar/{id}(id=${s.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar esta sesión?')"><button type="submit" class="btn btn-delete btn-sm" title="Eliminar"><i class="bi bi-trash-fill"></i></button></form>
                                 </th:block>

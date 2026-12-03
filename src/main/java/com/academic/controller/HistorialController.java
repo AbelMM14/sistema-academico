@@ -5,6 +5,8 @@ import com.academic.model.Estudiante;
 import com.academic.model.Usuario;
 import com.academic.service.EstudianteService;
 import com.academic.service.MatriculaService;
+import com.academic.service.PeriodoAcademicoService;
+import com.academic.service.CursoPeriodoService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -21,15 +23,29 @@ public class HistorialController {
 
     @Autowired private EstudianteService estudianteService;
     @Autowired private MatriculaService matriculaService;
+    @Autowired private PeriodoAcademicoService periodoService;
+    @Autowired private CursoPeriodoService cursoPeriodoService;
 
     /**
      * El estudiante ve su propio historial; el administrador elige al estudiante con ?estudianteId=.
      */
     @GetMapping
-    public String ver(@RequestParam(required = false) Long estudianteId, HttpSession session, Model model) {
+    public String ver(@RequestParam(required = false) Long estudianteId, @RequestParam(required = false) Long periodoId, @RequestParam(required = false) Long seccionId, HttpSession session, Model model) {
         Usuario usuario = (Usuario) session.getAttribute("usuario");
         if (usuario == null) return "redirect:/login";
 
+        boolean docente = "DOCENTE".equalsIgnoreCase(usuario.getRol());
+        if (periodoId == null) periodoId = periodoService.periodoActivo().map(p -> p.getId()).orElse(null);
+        var periodo = periodoId == null ? null : periodoService.buscarPorId(periodoId).orElse(null);
+        model.addAttribute("periodos", periodoService.listarTodos());
+        model.addAttribute("periodoId", periodoId);
+        var misMatriculas = docente ? matriculaService.listarPorDocente(usuario.getId()) : java.util.List.<com.academic.model.Matricula>of();
+        if (docente) {
+            var propias = cursoPeriodoService.listarDeDocente(usuario.getId());
+            model.addAttribute("misSecciones", propias);
+            model.addAttribute("seccionId", seccionId);
+            if (seccionId != null && propias.stream().noneMatch(c -> seccionId.equals(c.getId()))) return "redirect:/acceso-denegado";
+        }
         Estudiante estudiante;
         if ("ESTUDIANTE".equalsIgnoreCase(usuario.getRol())) {
             estudiante = estudianteService.buscarPorUsuario(usuario.getId()).orElse(null);
@@ -38,8 +54,8 @@ public class HistorialController {
                         + "Pide al administrador que registre un estudiante con tu mismo correo.");
             }
         } else if ("DOCENTE".equalsIgnoreCase(usuario.getRol())) {
-            var permitidos = matriculaService.listarPorDocente(usuario.getId()).stream()
-                    .map(Matricula -> Matricula.getEstudiante()).distinct().toList();
+            var permitidos = misMatriculas.stream().filter(m -> seccionId != null && seccionId.equals(m.getCursoPeriodo().getId()))
+                    .map(m -> m.getEstudiante()).distinct().toList();
             model.addAttribute("estudiantes", permitidos);
             if (estudianteId != null && permitidos.stream().noneMatch(e -> estudianteId.equals(e.getId()))) {
                 return "redirect:/acceso-denegado";
@@ -52,6 +68,13 @@ public class HistorialController {
 
         if (estudiante != null) {
             List<HistorialCurso> historial = matriculaService.historialPorEstudiante(estudiante.getId());
+            if (periodo == null) historial = java.util.List.of();
+            else historial = historial.stream().filter(h -> periodo.getNombre().equals(h.getPeriodo())).toList();
+            if (docente) {
+                var ids = misMatriculas.stream().filter(m -> seccionId != null && seccionId.equals(m.getCursoPeriodo().getId()))
+                        .map(m -> m.getId()).collect(java.util.stream.Collectors.toSet());
+                historial = historial.stream().filter(h -> ids.contains(h.getMatriculaId())).toList();
+            }
             model.addAttribute("estudiante", estudiante);
             model.addAttribute("historial", historial);
             model.addAttribute("promedioGeneral", promedioPonderado(historial));

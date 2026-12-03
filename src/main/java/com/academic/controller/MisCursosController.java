@@ -35,17 +35,7 @@ public class MisCursosController {
 
     @GetMapping("/mis-cursos")
     public String listar(HttpSession session, Model model) {
-        if (session.getAttribute("usuario")==null) return "redirect:/login";
-        Estudiante estudiante=estudiante(session);
-        if(estudiante==null) return "redirect:/acceso-denegado";
-        List<Matricula> lista=matriculas.findByEstudianteId(estudiante.getId()).stream()
-            .filter(m->!"RETIRADO".equals(m.getEstado()))
-            .sorted(Comparator.comparing((Matricula m)->m.getCursoPeriodo().getPeriodo().getFechaInicio()).reversed()
-                .thenComparing(m->m.getCursoPeriodo().getCurso().getNombre()))
-            .toList();
-        model.addAttribute("cursos",lista);
-        model.addAttribute("paginaActual","mis-cursos");
-        return "mis-cursos/lista";
+        return "redirect:/dashboard";
     }
 
     @GetMapping("/mis-cursos/{id}")

@@ -80,7 +80,7 @@
             <div class="tabla-container">
                 <div class="tabla-header">
                     <div>
-                        <h5 class="mb-1">Matrículas encontradas: <span th:text="${#lists.size(matriculas)}"></span></h5>
+                        <h5 class="mb-1">Registros de cursos encontrados: <span th:text="${#lists.size(matriculas)}"></span></h5>
                         <div class="d-flex gap-2 flex-wrap small">
                             <span class="badge bg-success-subtle text-success-emphasis" th:text="${'Activas: ' + totales['ACTIVO']}"></span>
                             <span class="badge bg-danger-subtle text-danger-emphasis" th:text="${'Retiradas: ' + totales['RETIRADO']}"></span>
@@ -89,40 +89,10 @@
                     </div>
                     <button class="btn btn-sm btn-accent" data-bs-toggle="modal" data-bs-target="#modalNueva"><i class="bi bi-plus-lg me-1"></i> Nueva matrícula</button>
                 </div>
-                <div class="table-responsive">
-                    <table class="table mb-0 align-middle">
-                        <thead><tr><th>Estudiante</th><th>Curso</th><th>Sección</th><th class="col-hide-sm">Periodo</th><th class="col-hide-sm">Fecha</th><th>Estado</th><th>Acciones</th></tr></thead>
-                        <tbody>
-                        <tr th:each="m : ${matriculas}" th:with="cp=${m.cursoPeriodo}, cerrado=${m.cursoPeriodo.periodo.cerrado}">
-                            <td><div th:text="${m.estudiante.apellido + ', ' + m.estudiante.nombre}"></div>
-                                <small class="text-muted" th:text="${'DNI ' + m.estudiante.dni}"></small></td>
-                            <td><span class="badge me-1" style="background-color:#3D4D55;" th:text="${cp.curso.codigo}"></span><span th:text="${cp.curso.nombre}"></span></td>
-                            <td><span class="badge" style="background-color:#B58863;" th:text="${cp.seccion}"></span></td>
-                            <td class="col-hide-sm" th:text="${cp.periodo.nombre}"></td>
-                            <td class="col-hide-sm" th:text="${m.fechaMatricula != null ? #temporals.format(m.fechaMatricula, 'dd/MM/yyyy') : '-'}"></td>
-                            <td>
-                                <span th:if="${m.estado == 'ACTIVO'}" class="badge bg-success-subtle text-success-emphasis">Activo</span>
-                                <span th:if="${m.estado == 'RETIRADO'}" class="badge bg-danger-subtle text-danger-emphasis">Retirado</span>
-                                <span th:if="${m.estado == 'CULMINADO'}" class="badge bg-primary-subtle text-primary-emphasis">Culminado</span>
-                            </td>
-                            <td class="text-nowrap">
-                                <a th:href="@{/matriculas/{id}(id=${m.id})}" class="btn btn-sm btn-outline-secondary" title="Ver detalle"><i class="bi bi-eye-fill"></i></a>
-                                <form th:if="${m.estado == 'ACTIVO' and !cerrado}" th:action="@{/matriculas/baja/{id}(id=${m.id})}" method="post" class="d-inline"
-                                      onsubmit="return confirm('¿Retirar esta matrícula? Se conservan sus notas y asistencias, pero el estudiante no podrá volver a matricularse en este curso y periodo.')">
-                                    <input type="hidden" name="volver" th:value="${consulta}">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Retirar"><i class="bi bi-person-dash-fill"></i></button>
-                                </form>
-                                <form th:if="${m.estado == 'RETIRADO' and !cerrado}" th:action="@{/matriculas/{id}/reactivar(id=${m.id})}" method="post" class="d-inline"
-                                      onsubmit="return confirm('¿Reactivar esta matrícula?')">
-                                    <input type="hidden" name="volver" th:value="${consulta}">
-                                    <button type="submit" class="btn btn-sm btn-outline-success" title="Reactivar"><i class="bi bi-arrow-counterclockwise"></i></button>
-                                </form>
-                            </td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(matriculas)}"><td colspan="7" class="text-center text-muted py-4">No hay matrículas con estos filtros.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+                <div class="table-responsive"><table class="table mb-0 align-middle"><thead><tr><th>Estudiante</th><th>Periodo</th><th>Cursos encontrados</th><th>Detalle</th></tr></thead><tbody>
+                    <th:block th:each="grupo : ${grupos}"><tr th:with="primero=${grupo.value[0]}"><td><span th:text="${primero.estudiante.apellido + ', ' + primero.estudiante.nombre}"></span><br><small th:text="${'DNI ' + primero.estudiante.dni}"></small></td><td th:text="${primero.cursoPeriodo.periodo.nombre}"></td><td th:text="${#lists.size(grupo.value)}"></td><td><button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" th:attr="data-bs-target=${'#grupo-' + grupo.key},aria-controls=${'grupo-' + grupo.key}" aria-expanded="false">Ver cursos</button></td></tr>
+                    <tr><td colspan="4" class="p-0"><div class="collapse" th:id="${'grupo-' + grupo.key}"><div class="p-3"><table class="table table-sm"><thead><tr><th>Curso</th><th>Sección</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr th:each="m : ${grupo.value}"><td th:text="${m.cursoPeriodo.curso.nombre}"></td><td th:text="${m.cursoPeriodo.seccion}"></td><td th:text="${m.estado}"></td><td><a th:href="@{/matriculas/{id}(id=${m.id})}" class="btn btn-sm btn-outline-secondary">Detalle</a> <form th:if="${m.estado == 'ACTIVO' and !m.cursoPeriodo.periodo.cerrado}" th:action="@{/matriculas/baja/{id}(id=${m.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Retirar esta matrícula?')"><input type="hidden" name="volver" th:value="${consulta}"><button class="btn btn-sm btn-outline-danger">Dar de baja</button></form> <form th:if="${m.estado == 'RETIRADO' and !m.cursoPeriodo.periodo.cerrado}" th:action="@{/matriculas/{id}/reactivar(id=${m.id})}" method="post" class="d-inline"><input type="hidden" name="volver" th:value="${consulta}"><button class="btn btn-sm btn-outline-success">Reactivar</button></form></td></tr></tbody></table></div></div></td></tr></th:block>
+                    <tr th:if="${#maps.isEmpty(grupos)}"><td colspan="4" class="text-center text-muted py-4">No hay matrículas con estos filtros.</td></tr></tbody></table></div>
             </div>
         </div>
     </div>

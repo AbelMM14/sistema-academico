@@ -87,7 +87,7 @@
                     </div>
                 </div>
                 <div class="d-flex justify-content-end gap-2 mt-3">
-                    <a th:href="@{/asistencias}" class="btn btn-secondary btn-sm">Volver</a>
+                    <a th:href="@{/sesiones(seccionId=${sesion.cursoPeriodo.id})}" class="btn btn-secondary btn-sm">Volver</a>
                     <button th:unless="${#lists.isEmpty(matriculas)}" type="submit" class="btn btn-accent btn-sm"><i class="bi bi-save me-1"></i>Guardar asistencia</button>
                 </div>
             </form>

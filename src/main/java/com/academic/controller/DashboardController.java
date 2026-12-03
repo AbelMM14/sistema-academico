@@ -19,6 +19,7 @@ public class DashboardController {
     @Autowired private EvaluacionService evaluaciones;
     @Autowired private CursoPeriodoService secciones;
     @Autowired private SesionService sesiones;
+    @Autowired private PeriodoAcademicoService periodos;
 
     @GetMapping("/dashboard")
     public String dashboard(HttpSession session, Model model) {
@@ -40,19 +41,26 @@ public class DashboardController {
             model.addAttribute("totalSecciones", propias.size());
             model.addAttribute("totalMatriculas", matriculas.listarPorDocente(usuario.getId()).stream()
                 .filter(m -> "ACTIVO".equals(m.getEstado())).count());
-            model.addAttribute("totalSesiones", sesiones.listarPorDocente(usuario.getId()).size());
+            model.addAttribute("periodoActual", periodos.periodoActivo().map(PeriodoAcademico::getNombre).orElse("Sin periodo activo"));
+            model.addAttribute("sesionesHoy", sesiones.listarPorDocente(usuario.getId()).stream()
+                    .filter(s -> java.time.LocalDate.now(java.time.ZoneId.of("America/Lima")).equals(s.getFechaSesion())).toList());
             return "dashboard-docente";
         }
+        model.addAttribute("cursos", java.util.Collections.emptyList());
         Estudiante estudiante = estudiantes.buscarPorUsuario(usuario.getId()).orElse(null);
         model.addAttribute("estudiante", estudiante);
         if (estudiante != null) {
             List<Matricula> m = matriculas.buscarPorEstudiante(estudiante.getId());
-            model.addAttribute("misMatriculas", m);
-            model.addAttribute("totalCursos", m.stream().filter(x -> "ACTIVO".equals(x.getEstado())).count());
+            var actual = periodos.periodoActivo().orElse(null);
+            model.addAttribute("periodoActual", actual == null ? "Sin periodo activo" : actual.getNombre());
+            model.addAttribute("cursos", m.stream().filter(x -> !"RETIRADO".equals(x.getEstado()))
+                    .sorted(java.util.Comparator.comparing((Matricula x) -> x.getCursoPeriodo().getPeriodo().getFechaInicio(), java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()))
+                    .thenComparing(x -> x.getCursoPeriodo().getCurso().getNombre())).toList());
+            model.addAttribute("totalCursos", m.stream().filter(x -> "ACTIVO".equals(x.getEstado()) && actual != null && actual.getId().equals(x.getCursoPeriodo().getPeriodo().getId())).count());
             List<com.academic.dto.HistorialCurso> historia = matriculas.historialPorEstudiante(estudiante.getId());
             double suma=0; int creditos=0;
             for(var h: historia) {
-                if (!"RETIRADO".equals(h.getEstadoMatricula()) && h.getPromedio()!=null && h.getCreditos()!=null && h.getCreditos()>0) {
+                if (actual != null && actual.getNombre().equals(h.getPeriodo()) && !"RETIRADO".equals(h.getEstadoMatricula()) && h.getPromedio()!=null && h.getCreditos()!=null && h.getCreditos()>0) {
                     suma += h.getPromedio()*h.getCreditos(); creditos += h.getCreditos();
                 }
             }

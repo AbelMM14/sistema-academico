@@ -26,23 +26,28 @@ public class SesionController {
 
 
     @GetMapping
-    public String listar(HttpSession session, Model model) {
+    public String listar(@RequestParam(required = false) Long seccionId, HttpSession session, Model model) {
         Usuario usuario = (Usuario) session.getAttribute("usuario");
         if (usuario == null) return "redirect:/login";
 
-        // Un docente solo ve las sesiones de los cursos que dicta
-        model.addAttribute("sesiones", "DOCENTE".equalsIgnoreCase(usuario.getRol())
-                ? sesionService.listarPorDocente(usuario.getId())
-                : sesionService.listarTodos());
+        if (seccionId == null) return "ADMIN".equals(usuario.getRol()) ? "redirect:/asignaciones" : "redirect:/dashboard";
+        CursoPeriodo seccion = cursoPeriodoService.buscarPorId(seccionId).orElse(null);
+        if (!permitido(session, seccion)) return "redirect:/acceso-denegado";
+        model.addAttribute("seccion", seccion);
+        model.addAttribute("sesiones", sesionService.listarTodos().stream()
+                .filter(s -> seccionId.equals(s.getCursoPeriodo().getId())).toList());
         model.addAttribute("asistenciasPorSesion", asistenciaService.contarPorSesion());
         model.addAttribute("paginaActual", "sesiones");
         return "sesiones/lista";
     }
 
     @GetMapping("/nuevo")
-    public String nuevo(HttpSession session, Model model) {
+    public String nuevo(@RequestParam Long seccionId, HttpSession session, Model model) {
+        if (!esAdmin(session)) return "redirect:/acceso-denegado";
+        CursoPeriodo cp = cursoPeriodoService.buscarPorId(seccionId).orElse(null);
+        if (cp == null) return "redirect:/asignaciones";
         Sesion sesion = new Sesion();
-        sesion.setCursoPeriodo(new CursoPeriodo());
+        sesion.setCursoPeriodo(cp);
         sesion.setTipo("PRESENCIAL");
         model.addAttribute("sesion", sesion);
         return vistaFormulario(model, session);
@@ -51,6 +56,7 @@ public class SesionController {
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute Sesion sesion, BindingResult result,
                           Model model, RedirectAttributes ra, HttpSession session) {
+        if (!esAdmin(session)) return "redirect:/acceso-denegado";
         resolverCursoPeriodo(sesion, result, session);
         if (result.hasErrors()) {
             return vistaFormulario(model, session);
@@ -61,6 +67,7 @@ public class SesionController {
 
     @GetMapping("/editar/{id}")
     public String editar(@PathVariable Long id, Model model, RedirectAttributes ra, HttpSession session) {
+        if (!esAdmin(session)) return "redirect:/acceso-denegado";
         Sesion sesion = sesionService.buscarPorId(id).orElse(null);
         if (sesion == null) {
             ra.addFlashAttribute("error", "La sesión no existe.");
@@ -74,6 +81,7 @@ public class SesionController {
     @PostMapping("/actualizar")
     public String actualizar(@Valid @ModelAttribute Sesion sesion, BindingResult result,
                              Model model, RedirectAttributes ra, HttpSession session) {
+        if (!esAdmin(session)) return "redirect:/acceso-denegado";
         resolverCursoPeriodo(sesion, result, session);
         if (result.hasErrors()) {
             return vistaFormulario(model, session);
@@ -82,12 +90,13 @@ public class SesionController {
             ra.addFlashAttribute("error", "La sesión no existe.");
             return "redirect:/sesiones";
         }
-        if (!permitido(session, sesion.getCursoPeriodo()) || !permitido(session, sesionService.buscarPorId(sesion.getId()).orElseThrow().getCursoPeriodo())) return "redirect:/acceso-denegado";
+        if (!sesion.getCursoPeriodo().getId().equals(sesionService.buscarPorId(sesion.getId()).orElseThrow().getCursoPeriodo().getId()) || !permitido(session, sesion.getCursoPeriodo())) return "redirect:/acceso-denegado";
         return guardarSesion(sesion, result, model, ra, session, "Sesión actualizada correctamente.");
     }
 
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable Long id, RedirectAttributes ra, HttpSession session) {
+        if (!esAdmin(session)) return "redirect:/acceso-denegado";
         Sesion sesion = sesionService.buscarPorId(id).orElse(null);
         if (sesion == null || !permitido(session, sesion.getCursoPeriodo())) return "redirect:/acceso-denegado";
         try {
@@ -97,7 +106,7 @@ public class SesionController {
             ra.addFlashAttribute("error",
                     "No se puede eliminar la sesión porque tiene asistencias registradas.");
         }
-        return "redirect:/sesiones";
+        return "redirect:/sesiones?seccionId=" + sesion.getCursoPeriodo().getId();
     }
 
     private String guardarSesion(Sesion sesion, BindingResult result, Model model,
@@ -111,7 +120,7 @@ public class SesionController {
             return vistaFormulario(model, session);
         }
         ra.addFlashAttribute("mensaje", mensaje);
-        return "redirect:/sesiones";
+        return "redirect:/sesiones?seccionId=" + sesion.getCursoPeriodo().getId();
     }
 
     /** El select envía cursoPeriodo.id: se reemplaza por la asignación real o se marca el error. */
@@ -132,6 +141,10 @@ public class SesionController {
         model.addAttribute("cursosPeriodo", "DOCENTE".equals(usuario.getRol()) ? cursoPeriodoService.listarDeDocente(usuario.getId()) : cursoPeriodoService.listarTodos());
         model.addAttribute("paginaActual", "sesiones");
         return "sesiones/form";
+    }
+    private boolean esAdmin(HttpSession session) {
+        Usuario usuario = (Usuario) session.getAttribute("usuario");
+        return usuario != null && "ADMIN".equals(usuario.getRol());
     }
     private boolean permitido(HttpSession session, CursoPeriodo cp) {
         Usuario usuario = (Usuario) session.getAttribute("usuario");

@@ -29,17 +29,8 @@
                       th:object="${sesion}" method="post" id="formSesion" novalidate>
                     <input type="hidden" th:field="*{id}">
                     <div class="row g-3">
-                        <div class="col-md-4"><label class="form-label" for="periodoFiltro">Periodo</label>
-                            <select class="form-select" id="periodoFiltro"><option value="">Selecciona periodo</option></select></div>
-                        <div class="col-md-4"><label class="form-label" for="cursoFiltro">Curso</label>
-                            <select class="form-select" id="cursoFiltro"><option value="">Selecciona curso</option></select></div>
-                        <div class="col-md-4"><label class="form-label">Sección *</label>
-                            <select th:field="*{cursoPeriodo.id}" th:errorclass="is-invalid" id="seccionFiltro" class="form-select" required>
-                                <option value="">Selecciona sección</option>
-                                <option th:each="cp : ${cursosPeriodo}" th:value="${cp.id}" th:text="${'Sección ' + cp.seccion}"
-                                  th:attr="data-periodo=${cp.periodo.id},data-periodo-nombre=${cp.periodo.nombre},data-curso=${cp.curso.id},data-curso-nombre=${cp.curso.nombre},data-docente=${cp.docente.nombre + ' ' + cp.docente.apellido}"></option>
-                            </select><div class="invalid-feedback" th:errors="*{cursoPeriodo.id}"></div></div>
-                        <div class="col-12"><div id="datosSeccion" class="small text-muted" aria-live="polite"></div></div>
+                        <input type="hidden" th:field="*{cursoPeriodo.id}">
+                        <div class="col-12"><strong th:text="${sesion.cursoPeriodo.etiqueta}"></strong><div th:if="${#fields.hasErrors('cursoPeriodo.id')}" class="text-danger" th:errors="*{cursoPeriodo.id}"></div></div>
                         <div class="col-md-4">
                             <label class="form-label">Fecha *</label>
                             <input type="date" th:field="*{fechaSesion}" th:errorclass="is-invalid" class="form-control" required>
@@ -70,7 +61,7 @@
                         </div>
                     </div>
                     <div class="d-flex justify-content-end gap-2 mt-4">
-                        <a th:href="@{/sesiones}" class="btn btn-secondary btn-sm">Cancelar</a>
+                        <a th:href="@{/sesiones(seccionId=${sesion.cursoPeriodo.id})}" class="btn btn-secondary btn-sm">Cancelar</a>
                         <button type="submit" class="btn btn-accent btn-sm"><i class="bi bi-save me-1"></i><span th:text="${sesion.id == null ? 'Guardar' : 'Actualizar'}">Guardar</span></button>
                     </div>
                 </form>
@@ -84,39 +75,6 @@
     const _sb=document.getElementById('sidebar'),_ov=document.getElementById('sidebar-overlay'),_btn=document.getElementById('sidebarToggle');
     if(_btn)_btn.addEventListener('click',()=>{_sb.classList.add('sidebar-open');_ov.classList.add('show');});
     if(_ov)_ov.addEventListener('click',()=>{_sb.classList.remove('sidebar-open');_ov.classList.remove('show');});
-    (function () {
-        const periodo=document.getElementById('periodoFiltro'), curso=document.getElementById('cursoFiltro'),
-            seccion=document.getElementById('seccionFiltro'), datos=document.getElementById('datosSeccion');
-        const opciones=Array.from(seccion.options).filter(o=>o.value);
-        const inicial=seccion.value;
-        function cargar(sel, opcionesMapa, valor) {
-            sel.replaceChildren(new Option('Selecciona...', ''));
-            opcionesMapa.forEach(([id,nombre])=>sel.add(new Option(nombre,id)));
-            sel.value=valor||'';
-        }
-        function actualizaCursos(mantener) {
-            const opcionesCurso=new Map(opciones.filter(o=>o.dataset.periodo===periodo.value)
-                .map(o=>[o.dataset.curso,o.dataset.cursoNombre]));
-            cargar(curso,[...opcionesCurso],mantener);
-            actualizaSecciones(seccion.value);
-        }
-        function actualizaSecciones(mantener) {
-            seccion.replaceChildren(new Option('Selecciona sección',''));
-            opciones.filter(o=>o.dataset.periodo===periodo.value && o.dataset.curso===curso.value)
-                .forEach(o=>seccion.add(o));
-            seccion.value=mantener||'';
-            mostrar();
-        }
-        function mostrar(){const o=seccion.selectedOptions[0];datos.textContent=o&&o.value?'Docente titular: '+o.dataset.docente:'';}
-        cargar(periodo,[...new Map(opciones.map(o=>[o.dataset.periodo,o.dataset.periodoNombre]))]);
-        const elegido=opciones.find(o=>o.value===inicial);
-        if(elegido){periodo.value=elegido.dataset.periodo;actualizaCursos(elegido.dataset.curso);seccion.value=inicial;mostrar();}
-        periodo.addEventListener('change',()=>actualizaCursos(''));
-        curso.addEventListener('change',()=>actualizaSecciones(''));
-        seccion.addEventListener('change',mostrar);
-    })();
-    const f=document.getElementById('formSesion');
-    f.addEventListener('submit',e=>{if(!f.checkValidity()){e.preventDefault();e.stopPropagation();}f.classList.add('was-validated');});
 </script>
 <script th:src="@{/js/select-buscable.js}"></script>
 </body>

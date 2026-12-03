@@ -26,50 +26,11 @@
         <div class="page-content">
             <div th:if="${aviso}" class="alert alert-warning d-flex align-items-center gap-2 mb-3 py-2"><i class="bi bi-info-circle-fill"></i><span th:text="${aviso}"></span></div>
 
-            <!-- Selector filtrable de estudiante con overflow visible -->
-            <div th:if="${estudiantes != null}" class="tabla-container p-3 mb-3" style="overflow: visible !important;">
-                <form th:action="@{/historial}" method="get" id="formBuscarEstudiante" class="d-flex flex-wrap gap-2 align-items-center position-relative">
-                    <label class="form-label mb-0 fw-semibold" for="filtroEstudiante">Estudiante</label>
-
-                    <div class="position-relative" style="width: 100%; max-width: 420px;">
-                        <div class="input-group input-group-sm">
-                            <input type="text"
-                                   id="filtroEstudiante"
-                                   class="form-control"
-                                   autocomplete="off"
-                                   placeholder="Escribir o seleccionar estudiante..."
-                                   th:value="${estudiante != null ? estudiante.apellido + ', ' + estudiante.nombre + ' — ' + estudiante.dni : ''}">
-                            <button type="button" class="btn btn-outline-secondary" id="btnToggleLista" tabindex="-1" title="Mostrar lista">
-                                <i class="bi bi-chevron-down"></i>
-                            </button>
-                        </div>
-
-                        <!-- Menú desplegable con posición absoluta y z-index alto -->
-                        <div id="listaOpcionesEstudiante"
-                             class="list-group shadow border rounded mt-1 bg-white"
-                             style="display: none; position: absolute; top: 100%; left: 0; z-index: 2050; width: 100%; max-height: 260px; overflow-y: auto;">
-                            <button type="button"
-                                    class="list-group-item list-group-item-action py-2 small text-muted"
-                                    data-id=""
-                                    data-texto="">
-                                Seleccionar...
-                            </button>
-                            <button type="button"
-                                    th:each="e : ${estudiantes}"
-                                    class="list-group-item list-group-item-action py-2 small opcion-estudiante"
-                                    th:attr="data-id=${e.id}, data-texto=${e.apellido + ', ' + e.nombre + ' — ' + e.dni}"
-                                    th:text="${e.apellido + ', ' + e.nombre + ' — ' + e.dni}">
-                            </button>
-                        </div>
-                    </div>
-
-                    <input type="hidden" name="estudianteId" id="estudianteId"
-                           th:value="${estudiante != null ? estudiante.id : ''}">
-
-                    <a th:if="${estudiante != null}" th:href="@{/historial}" class="btn btn-sm btn-outline-secondary">Limpiar</a>
-                    <noscript><button type="submit" class="btn btn-sm btn-accent">Ver</button></noscript>
-                </form>
-            </div>
+            <form th:action="@{/historial}" method="get" class="tabla-container p-3 mb-3 d-flex flex-wrap gap-2 align-items-end">
+                <div th:if="${misSecciones != null}"><label class="form-label">Sección</label><select name="seccionId" class="form-select" onchange="this.form.estudianteId.value='';this.form.submit()"><option value="">Selecciona una sección</option><option th:each="c : ${misSecciones}" th:value="${c.id}" th:selected="${c.id == seccionId}" th:text="${c.curso.nombre + ' · ' + c.seccion + ' · ' + c.periodo.nombre}"></option></select></div>
+                <div th:if="${estudiantes != null}"><label class="form-label">Estudiante</label><select name="estudianteId" class="form-select"><option value="">Selecciona un estudiante</option><option th:each="e : ${estudiantes}" th:value="${e.id}" th:selected="${estudiante != null and e.id == estudiante.id}" th:text="${e.apellido + ', ' + e.nombre + ' · ' + e.dni}"></option></select></div>
+                <div><label class="form-label">Periodo</label><select name="periodoId" class="form-select"><option value="" th:if="${periodoId == null}">Sin periodo activo</option><option th:each="p : ${periodos}" th:value="${p.id}" th:selected="${p.id == periodoId}" th:text="${p.nombre}"></option></select></div><button type="submit" class="btn btn-accent">Aplicar filtro</button>
+            </form>
 
             <th:block th:if="${estudiante != null}">
                 <div class="row g-3 mb-3">
@@ -118,7 +79,7 @@
                         </table>
                     </div>
                 </div>
-                <p class="small mt-2 mb-0" style="color:#A79E9C;">Promedio por curso = media de sus evaluaciones. Nota aprobatoria: 11. El promedio ponderado usa los créditos de cada curso y excluye los retirados.</p>
+                <p class="small mt-2 mb-0" style="color:#A79E9C;">Las tarjetas y la tabla corresponden al periodo seleccionado. El promedio por curso usa los pesos de las evaluaciones; el ponderado usa los créditos y excluye los cursos retirados.</p>
             </th:block>
 
             <div th:if="${estudiante == null and estudiantes != null}" class="tabla-container p-4 text-center" style="color:#A79E9C;">
@@ -127,77 +88,4 @@
         </div>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    const _sb=document.getElementById('sidebar'),_ov=document.getElementById('sidebar-overlay'),_btn=document.getElementById('sidebarToggle');
-    if(_btn)_btn.addEventListener('click',()=>{_sb.classList.add('sidebar-open');_ov.classList.add('show');});
-    if(_ov)_ov.addEventListener('click',()=>{_sb.classList.remove('sidebar-open');_ov.classList.remove('show');});
-
-    const inputFiltro = document.getElementById('filtroEstudiante');
-    const listaOpciones = document.getElementById('listaOpcionesEstudiante');
-    const btnToggle = document.getElementById('btnToggleLista');
-    const hiddenEstId = document.getElementById('estudianteId');
-    const formHistorial = document.getElementById('formBuscarEstudiante');
-
-    if (inputFiltro && listaOpciones) {
-        const items = Array.from(listaOpciones.querySelectorAll('.opcion-estudiante'));
-
-        function abrirLista() {
-            listaOpciones.style.display = 'block';
-        }
-
-        function cerrarLista() {
-            listaOpciones.style.display = 'none';
-        }
-
-        function filtrarLista() {
-            const q = inputFiltro.value.toLowerCase().trim();
-            items.forEach(btn => {
-                const texto = (btn.dataset.texto || '').toLowerCase();
-                btn.style.display = (!q || texto.includes(q)) ? '' : 'none';
-            });
-            abrirLista();
-        }
-
-        inputFiltro.addEventListener('focus', abrirLista);
-        inputFiltro.addEventListener('input', () => {
-            hiddenEstId.value = '';
-            filtrarLista();
-        });
-
-        if (btnToggle) {
-            btnToggle.addEventListener('click', (e) => {
-                e.preventDefault();
-                if (listaOpciones.style.display === 'block') {
-                    cerrarLista();
-                } else {
-                    items.forEach(btn => btn.style.display = '');
-                    abrirLista();
-                    inputFiltro.focus();
-                }
-            });
-        }
-
-        listaOpciones.querySelectorAll('.list-group-item-action').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const id = btn.dataset.id || '';
-                const texto = btn.dataset.texto || '';
-                hiddenEstId.value = id;
-                inputFiltro.value = texto;
-                cerrarLista();
-                if (id && formHistorial) {
-                    formHistorial.submit();
-                }
-            });
-        });
-
-        document.addEventListener('click', (e) => {
-            if (!formHistorial.contains(e.target)) {
-                cerrarLista();
-            }
-        });
-    }
-</script>
-<script th:src="@{/js/select-buscable.js}"></script>
-</body>
-</html>
+<script>const b=document.getElementById('sidebarToggle'),s=document.getElementById('sidebar'),o=document.getElementById('sidebar-overlay');if(b)b.onclick=()=>{s.classList.add('sidebar-open');o.classList.add('show')};if(o)o.onclick=()=>{s.classList.remove('sidebar-open');o.classList.remove('show')};</script></body></html>

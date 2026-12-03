@@ -103,6 +103,12 @@ public class MatriculaController {
         for (String e : MatriculaService.ESTADOS) {
             totales.put(e, matriculas.stream().filter(m -> e.equals(m.getEstado())).count());
         }
+        Map<String, List<Matricula>> grupos = new LinkedHashMap<>();
+        for (Matricula m : matriculas) {
+            String clave = m.getEstudiante().getId() + "-" + m.getCursoPeriodo().getPeriodo().getId();
+            grupos.computeIfAbsent(clave, k -> new java.util.ArrayList<>()).add(m);
+        }
+        model.addAttribute("grupos", grupos);
         model.addAttribute("matriculas", matriculas);
         model.addAttribute("totales", totales);
         model.addAttribute("estados", MatriculaService.ESTADOS);

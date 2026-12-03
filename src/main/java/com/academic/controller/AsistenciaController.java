@@ -38,12 +38,7 @@ public class AsistenciaController {
         Usuario usuario = (Usuario) session.getAttribute("usuario");
         if (usuario == null) return "redirect:/login";
 
-        model.addAttribute("sesiones", esDocente(usuario)
-                ? sesionService.listarPorDocente(usuario.getId())
-                : sesionService.listarTodos());
-        model.addAttribute("asistenciasPorSesion", asistenciaService.contarPorSesion());
-        model.addAttribute("paginaActual", "asistencias");
-        return "asistencias/lista";
+        return "ADMIN".equalsIgnoreCase(usuario.getRol()) ? "redirect:/asignaciones" : "redirect:/dashboard";
     }
 
     /** Planilla de la sesión: un estudiante por fila (matrículas activas del curso). */

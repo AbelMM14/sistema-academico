@@ -49,12 +49,8 @@ public class EvaluacionController {
         if (usuario == null) {
             return "redirect:/login";
         }
-        if (esDocente(usuario)) {
-            return seccionId == null
-                    ? vistaCursosDocente(usuario, model)
-                    : vistaSeccionDocente(usuario, seccionId, model);
-        }
-        return vistaLista(usuario, model, null, seccionId);
+        if (seccionId == null) return esDocente(usuario) ? "redirect:/dashboard" : "redirect:/asignaciones";
+        return vistaSeccionDocente(usuario, seccionId, model);
     }
 
     @PostMapping("/guardar")
@@ -146,7 +142,7 @@ public class EvaluacionController {
                 Long matriculaId = Long.parseLong(entry.getKey().substring(5));
                 Double nota = Double.parseDouble(entry.getValue().trim().replace(',', '.'));
                 Matricula mat = matriculaService.buscarPorId(matriculaId).orElse(null);
-                if (nota < 0 || nota > 20 || mat == null
+                if (!Double.isFinite(nota) || nota < 0 || nota > 20 || mat == null
                         || !seccionId.equals(mat.getCursoPeriodo().getId())
                         || !puedeGestionar(session, mat) || !puedeCalificar(session, mat)) {
                     invalidas++;
@@ -247,31 +243,14 @@ public class EvaluacionController {
         return seccionId != null ? "redirect:/evaluaciones?seccionId=" + seccionId : "redirect:/evaluaciones";
     }
 
-    /** Pantalla 1 del docente: un recuadro por cada curso-sección que dicta (cada sección es independiente). */
-    private String vistaCursosDocente(Usuario usuario, Model model) {
-        List<CursoPeriodo> secciones = cursoPeriodoService.listarDeDocente(usuario.getId());
-        Map<Long, Integer> alumnos = new java.util.HashMap<>();
-        for (CursoPeriodo cp : secciones) {
-            alumnos.put(cp.getId(), matriculaService.listarActivasPorCursoPeriodo(cp.getId()).size());
-        }
-        if (docenteService.buscarPorUsuario(usuario.getId()).isEmpty()) {
-            model.addAttribute("aviso", "Tu usuario no está vinculado a ningún docente. "
-                    + "Pide al administrador que registre un docente con tu mismo correo.");
-        }
-        model.addAttribute("secciones", secciones);
-        model.addAttribute("alumnosPorSeccion", alumnos);
-        model.addAttribute("paginaActual", "evaluaciones");
-        return "evaluaciones/docente-cursos";
-    }
-
     /** Pantalla 2 del docente: calificaciones de UNA sección, con el botón "Registrar notas". */
     private String vistaSeccionDocente(Usuario usuario, Long seccionId, Model model) {
         CursoPeriodo seccion = cursoPeriodoService.buscarPorId(seccionId).orElse(null);
-        if (seccion == null || !cursoPeriodoService.dictaSeccion(usuario.getId(), seccion)) {
+        if (seccion == null || (esDocente(usuario) && !cursoPeriodoService.dictaSeccion(usuario.getId(), seccion))) {
             return "redirect:/evaluaciones";
         }
         List<Matricula> alumnos = matriculaService.listarActivasPorCursoPeriodo(seccionId);
-        List<Evaluacion> evaluaciones = evaluacionService.listarPorDocente(usuario.getId()).stream()
+        List<Evaluacion> evaluaciones = (esDocente(usuario) ? evaluacionService.listarPorDocente(usuario.getId()) : evaluacionService.listarTodos()).stream()
                 .filter(e -> e.getMatricula() != null && e.getMatricula().getCursoPeriodo() != null
                         && seccionId.equals(e.getMatricula().getCursoPeriodo().getId()))
                 .toList();

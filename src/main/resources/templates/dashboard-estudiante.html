@@ -1,1 +1,94 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi panel — Sistema Académico</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"><link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet"><link th:href="@{/css/estilos.css}" rel="stylesheet"></head><body><div id="sidebar-overlay"></div><div class="d-flex"><div th:replace="~{fragments/sidebar :: sidebar}"></div><div id="main-content" class="flex-grow-1"><div class="top-navbar"><div class="d-flex align-items-center gap-2"><button class="btn-sidebar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i></button><h1 class="page-title">Mi panel académico</h1></div></div><div class="page-content"><h3 class="mb-3">Bienvenido, <span th:text="${session.usuario.nombre}"></span></h3><div th:if="${estudiante == null}" class="alert alert-warning">Tu cuenta aún no está vinculada a un estudiante. Consulta con el administrador.</div><div th:if="${estudiante != null}"><div class="row g-3 mb-4"><div class="col-md-6"><div class="card panel-card p-3"><small>Mis cursos activos</small><h2 th:text="${totalCursos}"></h2></div></div><div class="col-md-6"><div class="card panel-card p-3"><small>Promedio ponderado con notas registradas</small><h2 th:text="${promedio == null ? 'Sin notas' : #numbers.formatDecimal(promedio,1,2)}"></h2></div></div></div><div class="tabla-container p-3"><h4>Mis matrículas</h4><div class="table-responsive"><table class="table"><thead><tr><th>Curso</th><th>Periodo</th><th>Sección</th><th>Estado</th></tr></thead><tbody><tr th:each="m : ${misMatriculas}"><td th:text="${m.cursoPeriodo.curso.nombre}"></td><td th:text="${m.cursoPeriodo.periodo.nombre}"></td><td th:text="${m.cursoPeriodo.seccion}"></td><td th:text="${m.estado}"></td></tr><tr th:if="${#lists.isEmpty(misMatriculas)}"><td colspan="4">Sin matrículas registradas.</td></tr></tbody></table></div><a th:href="@{/matriculas}" class="btn btn-accent btn-sm">Mi matrícula</a> <a th:href="@{/historial}" class="btn btn-accent btn-sm">Mi historial</a></div></div></div></div></div><script>const b=document.getElementById('sidebarToggle'),s=document.getElementById('sidebar'),o=document.getElementById('sidebar-overlay');if(b)b.onclick=()=>{s.classList.add('sidebar-open');o.classList.add('show')};if(o)o.onclick=()=>{s.classList.remove('sidebar-open');o.classList.remove('show')}</script></body></html>
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis cursos</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link th:href="@{/css/estilos.css}" rel="stylesheet">
+</head>
+<body>
+<div id="sidebar-overlay"></div>
+<div class="d-flex">
+  <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+  <main id="main-content" class="flex-grow-1">
+    <div class="top-navbar">
+      <button class="btn-sidebar-toggle" id="sidebarToggle" type="button"><i class="bi bi-list"></i></button>
+      <h1 class="page-title">Mis cursos</h1>
+    </div>
+    <div class="page-content">
+      <div th:if="${estudiante == null}" class="alert alert-warning">Tu cuenta no está vinculada a un estudiante. Consulta con el administrador.</div>
+      <div class="row g-3 mb-4" th:if="${estudiante != null}"><div class="col-md-6"><div class="card panel-card p-3"><small>Cursos activos del periodo <span th:text="${periodoActual}"></span></small><h2 th:text="${totalCursos}"></h2></div></div><div class="col-md-6"><div class="card panel-card p-3"><small>Promedio ponderado del periodo <span th:text="${periodoActual}"></span></small><h2 th:text="${promedio == null ? 'Sin notas' : #numbers.formatDecimal(promedio,1,2)}"></h2></div></div></div>
+      <h4 class="mb-1">Mi aula virtual</h4>
+      <p class="text-muted mb-4">Consulta el contenido, las calificaciones y las asistencias de tus cursos.</p>
+
+      <!-- Buscador dinámico de cursos -->
+      <div class="cursos-toolbar mb-4" th:if="${!#lists.isEmpty(cursos)}">
+        <div class="position-relative">
+          <i class="bi bi-search position-absolute" style="left:0.85rem;top:50%;transform:translateY(-50%);"></i>
+          <input type="text" id="buscadorCursos" class="form-control" style="padding-left:2.4rem;border-radius:10px;"
+                 placeholder="Busca por curso, código o docente...">
+        </div>
+      </div>
+
+      <div class="row g-4" id="gridCursos">
+        <div class="col-md-6 col-xl-4 curso-col" th:each="m,iter : ${cursos}"
+             th:attr="data-buscar=${(m.cursoPeriodo.curso.nombre + ' ' + m.cursoPeriodo.curso.codigo + ' ' + (m.cursoPeriodo.docente != null ? m.cursoPeriodo.docente.nombre + ' ' + m.cursoPeriodo.docente.apellido : '')).toLowerCase()}">
+          <div class="curso-card">
+            <div class="curso-portada" th:classappend="${'g' + (iter.index % 6)}">
+              <i class="bi bi-journal-bookmark-fill"></i>
+            </div>
+            <div class="curso-body">
+              <span class="curso-periodo" th:text="${m.cursoPeriodo.periodo.nombre}">2026-II</span>
+              <h5 class="curso-nombre" th:text="${m.cursoPeriodo.curso.nombre}">Curso</h5>
+              <div class="curso-codigo" th:text="${m.cursoPeriodo.curso.codigo + ' · Sección ' + m.cursoPeriodo.seccion}">COD · Sección A</div>
+            </div>
+            <div class="curso-docente">
+              <span class="avatar" th:text="${m.cursoPeriodo.docente != null
+                    ? (#strings.substring(m.cursoPeriodo.docente.nombre,0,1) + #strings.substring(m.cursoPeriodo.docente.apellido,0,1))
+                    : '?'}">JD</span>
+              <span class="nombre" th:text="${m.cursoPeriodo.docente != null
+                    ? m.cursoPeriodo.docente.nombre + ' ' + m.cursoPeriodo.docente.apellido
+                    : 'Docente por asignar'}">Docente</span>
+            </div>
+            <a class="btn btn-accent" th:href="@{/mis-cursos/{id}(id=${m.id})}">
+              <i class="bi bi-box-arrow-in-right me-1"></i> Entrar al curso
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mensaje cuando el buscador no encuentra nada -->
+      <div class="alert alert-info cursos-sin-resultados" id="sinResultados">
+        No se encontraron cursos que coincidan con tu búsqueda.
+      </div>
+
+      <div class="alert alert-info" th:if="${#lists.isEmpty(cursos)}">
+        Todavía no tienes cursos matriculados. Puedes inscribirte desde <a th:href="@{/matriculas}">Mi matrícula</a>.
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+  const b=document.getElementById('sidebarToggle'),s=document.getElementById('sidebar'),o=document.getElementById('sidebar-overlay');
+  b?.addEventListener('click',()=>{s?.classList.add('sidebar-open');o?.classList.add('show')});
+  o?.addEventListener('click',()=>{s?.classList.remove('sidebar-open');o?.classList.remove('show')});
+
+  // Búsqueda dinámica de tarjetas de curso
+  const buscador=document.getElementById('buscadorCursos');
+  const sinRes=document.getElementById('sinResultados');
+  buscador?.addEventListener('input',()=>{
+    const q=buscador.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+    let visibles=0;
+    document.querySelectorAll('.curso-col').forEach(col=>{
+      const txt=(col.dataset.buscar||'').normalize('NFD').replace(/[̀-ͯ]/g,'');
+      const ok=!q||txt.indexOf(q)!==-1;
+      col.style.display=ok?'':'none';
+      if(ok) visibles++;
+    });
+    if(sinRes) sinRes.style.display=visibles===0?'block':'none';
+  });
+</script>
+</body>
+</html>

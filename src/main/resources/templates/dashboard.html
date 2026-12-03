@@ -73,15 +73,11 @@
                             <div th:if="${session.usuario.rol == 'ADMIN'}" class="d-flex flex-wrap gap-2">
                                 <a th:href="@{/estudiantes}" class="btn btn-sm btn-accent">Estudiantes</a>
                                 <a th:href="@{/matriculas}" class="btn btn-sm btn-accent">Matrículas</a>
-                                <a th:href="@{/evaluaciones}" class="btn btn-sm btn-accent">Calificaciones</a>
-                                <a th:href="@{/sesiones}" class="btn btn-sm btn-accent">Sesiones</a>
-                                <a th:href="@{/asistencias}" class="btn btn-sm btn-accent">Asistencia</a>
+                                <a th:href="@{/asignaciones}" class="btn btn-sm btn-accent">Secciones</a>
                                 <a th:href="@{/historial}" class="btn btn-sm btn-accent">Historial</a>
                             </div>
 
                             <div th:if="${session.usuario.rol == 'DOCENTE'}" class="d-flex flex-wrap gap-2">
-                                <a th:href="@{/evaluaciones}" class="btn btn-sm btn-accent">Calificaciones</a>
-                                <a th:href="@{/asistencias}" class="btn btn-sm btn-accent">Asistencia</a>
                             </div>
 
                             <div th:if="${session.usuario.rol == 'ESTUDIANTE'}">
